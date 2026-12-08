@@ -260,7 +260,7 @@ function dist(a, b) {
 }
 var TYPOS = { deu: 'due', teh: 'the', tmrw: 'tomorrow', tmr: 'tomorrow', rmind: 'remind', remmeber: 'remember', sumit: 'submit', sumbit: 'submit', submited: 'submitted', acpte: 'accepted', acept: 'accepted', skiped: 'skipped', wat: 'what', whats: 'what is', wen: 'when', pls: 'please', cna: 'can', amke: 'make', chnage: 'change', shedule: 'schedule', calender: 'calendar', cklander: 'calendar', calandar: 'calendar', schedual: 'schedule', sumited: 'submitted', sumitted: 'submitted', sumbited: 'submitted', subimtted: 'submitted', acceped: 'accepted', acepted: 'accepted', acpted: 'accepted', rejcted: 'rejected', remidn: 'remind', remnd: 'remind', tommorow: 'tomorrow', tommorrow: 'tomorrow', tmrrw: 'tomorrow' };
 var VOCAB = ['remind', 'reminder', 'submitted', 'accepted', 'rejected', 'skipped', 'working', 'applying', 'schedule', 'calendar', 'tomorrow', 'today', 'tonight', 'deadline', 'deadlines', 'status', 'conference', 'conferences', 'competition', 'competitions', 'program', 'programs', 'internship', 'internships', 'essays', 'search', 'delete', 'cancel', 'remove', 'week', 'month', 'plan', 'brief', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-var COMMON = /^(what|when|where|which|with|that|this|have|does|about|there|their|then|than|them|they|will|would|could|should|make|take|mark|call|time|date|home|word|work|show|open|from|your|mine|need|want|tell|give|find|look|help|done|just|like|more|some|next|last|also|into|over|only|very|here|been|were|each|study|email|send|text|read|play|walk|talk|move|math|test|class|meet|party|practice)$/;
+var COMMON = /^(what|when|where|which|with|that|this|have|does|about|there|their|then|than|them|they|will|would|could|should|make|take|mark|call|time|date|home|word|work|show|open|from|your|mine|need|want|tell|give|find|look|help|done|just|like|more|some|next|last|also|into|over|only|very|here|been|were|each|study|email|send|text|read|play|walk|talk|move|math|test|class|meet|party|practice|coming|upcoming|going|thing|things|stuff|doing|really|anything|please)$/;
 function fix(text) {
   var names = PD.names();
   return String(text).toLowerCase().split(/(\s+)/).map(function (w) {
@@ -304,6 +304,13 @@ function wiki(q) {
     });
   }).catch(function () { b.text = 'I could not look that up here. This button searches it for you.'; b.links.push(google); return b; });
 }
+/* the way people actually talk: "yo can you just tell me what's like coming up" */
+function plain(low) {
+  return low.replace(/\b(bro|dude|um+|uh+)\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(?:(?:yo|so|ok|okay|hey|like)\s+)+/, '')
+    .replace(/^(?:can|could|will|would) you (?:(?:just|please) )*(?:tell me|let me know|show me)\s+/, '').replace(/\b(like|just) /g, '');
+}
+/* a general "what is due" question, with no particular item named */
+function asksDue(q) { return /^(what|anything|any|show|tell me|list|upcoming|deadlines?|do i|is there|are there)\b/.test(q) && /\b(due|upcoming|coming up|deadlines?)\b/.test(q) && !PD.find(q); }
 /* Returns a reply, a promise of a reply, or null when the full AI should take it. */
 function local(raw) {
   var text = raw.trim().replace(/^(hey |ok |okay |yo )?(vision|jarvis)[,!. ]*/i, '') || raw.trim(), low = fix(text).replace(/[?!.]+$/, ''), b = nb(), m;
@@ -316,6 +323,7 @@ function local(raw) {
   if (/\b(brief me|my day|read my day|daily brief|catch me up|what is up today|what do i have today)\b/.test(low)) { b.text = PD.brief(); return b; }
   if (lastPlan && /^(yes|yeah|yep|sure|ok|add( it| them| those| all)?|do it)$/.test(low)) { lastPlan = false; var n = PD.planWeek(true).length; b.text = 'Done. I added ' + n + ' blocks to your calendar.'; b.btns.push({ label: 'Open calendar', run: 'go', arg: 'sched' }); return b; }
   lastPlan = false;
+  var q = plain(low); if (asksDue(q)) return dueText(q);
   // only known typos here: guessing would mangle city names, song titles and units
   var sk = skills(text.toLowerCase().split(/\s+/).map(function (w) { return TYPOS[w] || w; }).join(' ').replace(/[?!.]+$/, '')); if (sk) return sk;
   if (/\bplan (my |the |this )?(week|study|schedule)\b/.test(low)) { var pl = PD.planWeek(false); if (!pl.length) { b.text = 'I found nothing to schedule.'; return b; } lastPlan = true; b.text = '**A plan for your week:**\n' + pl.slice(0, 8).map(function (x) { return '- ' + fmtD(x.date) + ' ' + x.start + ': ' + x.title; }).join('\n') + '\n\nSay "add it" to put these on your calendar.'; return b; }
@@ -350,6 +358,7 @@ function local(raw) {
   if (id2 && /\b(when|due|deadline|date|need|info|link|apply|requirements?|eligib\w*|cost|tell me about|open|show)\b/.test(low)) {
     var it2 = PD.item(id2);
     b.text = '**' + it2.title + '**\n' + (it2.dateText ? 'Date: ' + it2.dateText + '\n' : (it2.iso ? 'Due: ' + fmtD(it2.iso) + '\n' : '')) + (it2.todo || []).slice(0, 3).map(function (x) { return '- ' + x; }).join('\n');
+    if (it2.iso && it2.iso < isoPlus(0)) b.text += '\nThat date has already passed.';
     itemBtns(b, id2); if (/^(open|show)\b/.test(low)) PD.show(id2); return b;
   }
   return null;

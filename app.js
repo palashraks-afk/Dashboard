@@ -774,7 +774,8 @@ function ttsVoices() { return ('speechSynthesis' in window) ? speechSynthesis.ge
 function pickVoice() {
   var c = ttsCfg(), vs = ttsVoices(); if (!vs.length) return null;
   if (c.voice) { var m = vs.filter(function (v) { return v.name === c.voice; })[0]; if (m) return m; }
-  var rank = [[/(ryan|thomas).*(natural|online|neural)/i], [/google uk english male/i], [/\bdaniel\b|\barthur\b|\boliver\b/i], [/microsoft george/i], [/natural|neural|online/i, /en[-_]GB/i], [/natural|neural|online/i, /en[-_]US/i], [/premium|enhanced|siri|google us english|samantha/i]];
+  /* the human-sounding voices (Edge "Natural", Apple premium) come before the older flat ones */
+  var rank = [[/(ryan|thomas).*(natural|neural)/i], [/natural|neural/i, /en[-_]GB/i], [/(andrew|brian|guy|christopher).*(natural|neural)/i], [/natural|neural/i, /en[-_](US|GB)/i], [/premium|enhanced|siri/i], [/google uk english male/i], [/\bdaniel\b|\barthur\b|\boliver\b/i], [/google us english|samantha/i], [/microsoft george/i]];
   for (var i = 0; i < rank.length; i++) { var f = vs.filter(function (v) { return rank[i][0].test(v.name) && (!rank[i][1] || rank[i][1].test(v.lang)); })[0]; if (f) return f; }
   return vs.filter(function (v) { return /en[-_]GB/i.test(v.lang); })[0] || vs[0];
 }
@@ -1159,7 +1160,7 @@ function parseWhen(text) {
 }
 function findByName(q) {
   q = String(q).toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
-  var words = q.split(/\s+/).filter(function (w) { return w.length > 2 && !/^(the|for|and|due|when|what|how|about|status|mark|set|link|open|info|deadline|application|apply|did|does|with|have|need|from|that|this|tell|show|give|program|competition|challenge|summer|submit|submitted|finish|finished|done|skip|skipped|working|started)$/.test(w); });
+  var words = q.split(/\s+/).filter(function (w) { return w.length > 2 && !/^(the|for|and|due|when|what|how|about|status|mark|set|link|open|info|deadline|application|apply|did|does|with|have|need|from|that|this|tell|show|give|program|competition|challenge|summer|submit|submitted|finish|finished|done|skip|skipped|working|started|today|tonight|tomorrow|week|weeks|month|upcoming|coming|things|thing|like|just|can|you|are|next|now|please|stuff|soon|any|anything|there|got|whats)$/.test(w); });
   if (!words.length) return null;
   var best = null, bs = 0, all = [];
   SEED.competitions.forEach(function (c) { all.push([c.id, c.name + ' ' + (c.sub || '')]); });
