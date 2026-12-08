@@ -468,3 +468,29 @@ input.score{width:90px}
 .ai-panel .x.on{color:var(--accent);font-weight:600}
 .orb-h{min-height:20px;font-size:13px;text-align:center;padding:0 14px}
 
+/* ---------- v7: line icons, my info, tidier layout ---------- */
+.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
+nav.side button{display:flex;align-items:center;gap:10px}
+nav.side button .ic{width:18px;height:18px}
+.stp .ic{width:12px;height:12px;opacity:.7}
+button.x .ic,a.x .ic{width:16px;height:16px}
+.ai-mic .ic{width:22px;height:22px}
+.doc{max-width:78ch;overflow-wrap:anywhere}
+.doc p{margin:6px 0}
+.doc h4{margin:16px 0 6px}
+.doc-tw{overflow-x:auto;margin:8px 0;max-width:100%}
+.doc table{border-collapse:collapse;font-size:13px}
+.doc td{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.doc tr:first-child td{font-weight:600}
+details>summary{cursor:pointer;padding:4px 0;font-weight:600}
+main h2{margin-top:22px}
+@media (max-width:860px){nav.side button{gap:6px}}
+
+/* ---------- v8: confirmations (switched off by the reduced-motion rule above) ---------- */
+.stp.flash{animation:starpop .45s var(--spring) both}
+.stp.win{animation:starpop .45s var(--spring) both,winring .9s ease-out .1s 1}
+@keyframes winring{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 70%,transparent)}to{box-shadow:0 0 0 14px transparent}}
+li.done-out{animation:doneout .42s var(--ease) forwards!important;text-decoration:line-through}
+@keyframes doneout{45%{opacity:1;transform:none}to{opacity:0;transform:translateX(18px)}}
+@media (prefers-reduced-motion:reduce){.stp.flash,.stp.win,li.done-out{animation:none!important}}
+

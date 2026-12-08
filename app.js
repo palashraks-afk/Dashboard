@@ -188,9 +188,72 @@ function essayImport(raw) {
 document.addEventListener('toggle', function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-essay'); if (id) ESS.open[id] = e.target.open; }, true);
 document.addEventListener('input', function (e) { if (e.target.getAttribute('data-act') === 'essayq') { ESS.q = e.target.value; document.getElementById('essayList').innerHTML = essayList(); } });
 
+/* ---------- line icons (no emoji anywhere) ---------- */
+var ICON = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  bell: '<path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+  comps: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4a4 4 0 0 0 4 4M16 6h4a4 4 0 0 1-4 4M12 14v4M8 20h8"/>',
+  progs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
+  confs: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/>',
+  essays: '<path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/>',
+  info: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  school: '<path d="M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6"/>',
+  sat: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  sched: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>',
+  connect: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'
+};
+function ico(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[n] || '') + '</svg>'; }
+
+/* ---------- my info: copied from his documents, this browser only ---------- */
+var INFOKEY = 'pd_info_v1', INFO = { q: '', open: {} };
+function infoAll() { try { return JSON.parse(lsGet(INFOKEY) || '[]'); } catch (e) { return []; } }
+/* table rows were saved as "a | b | c" lines: draw them as tables again */
+function docHtml(text) {
+  var out = '', rows = [];
+  function flush() { if (rows.length) out += '<div class="doc-tw"><table>' + rows.map(function (r) { return '<tr>' + r.split(' | ').map(function (c) { return '<td>' + linkify(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; rows = []; }
+  String(text).split('\n').forEach(function (l) {
+    if (l.indexOf(' | ') >= 0) { rows.push(l); return; }
+    flush();
+    var h = /^#{2,6} (.*)/.exec(l);
+    out += h ? '<h4>' + esc(h[1]) + '</h4>' : '<p>' + linkify(l) + '</p>';
+  });
+  flush(); return out;
+}
+function linkify(t) { return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function infoList() {
+  var all = infoAll(), q = INFO.q.toLowerCase(), rows = all.filter(function (x) { return !q || (x.title + ' ' + x.text).toLowerCase().indexOf(q) >= 0; });
+  if (!all.length) return '<div class="card">Nothing on this device yet. Press Import file and choose <b>my-info.json</b> from your Downloads folder.</div>';
+  var groups = {}; rows.forEach(function (x) { (groups[x.group || 'Other'] = groups[x.group || 'Other'] || []).push(x); });
+  var order = ['Resume and activities', 'Programs and competitions', 'Scholarships', 'People and emails', 'Other'];
+  return Object.keys(groups).sort(function (p, r) { return order.indexOf(p) - order.indexOf(r); }).map(function (g) {
+    return '<h2>' + esc(g) + '</h2>' + groups[g].map(function (x) {
+      var open = INFO.open[x.id];
+      return '<details data-info="' + esc(x.id) + '"' + (open ? ' open' : '') + '><summary>' + esc(x.title) + '</summary>' + (open ? '<div class="row"><button class="btn ghost small" data-act="infocopy" data-id="' + esc(x.id) + '">Copy all</button></div><div class="doc">' + docHtml(x.text) + '</div>' : '') + '</details>';
+    }).join('');
+  }).join('') || '<div class="card">Nothing matches that search.</div>';
+}
+function vInfo() {
+  return '<div class="hd"><h1>My info</h1></div><p class="muted">Copied from your documents. Saved in this browser only: not synced and not on GitHub.</p>' +
+    '<div class="filters"><input type="search" data-act="infoq" placeholder="Search everything, like GPA or a professor" value="' + esc(INFO.q) + '"><label class="btn ghost small">Import file<input type="file" id="infofile" accept=".json" hidden></label></div><div id="infoList">' + infoList() + '</div>';
+}
+function infoImport(raw) {
+  var d = JSON.parse(raw); if (!d || !Array.isArray(d.info)) throw new Error('not an info file');
+  var clean = d.info.filter(function (x) { return x && x.text; }).map(function (x) { return { id: String(x.id || uid('in')).replace(/[^\w-]/g, ''), group: String(x.group || ''), title: String(x.title || ''), text: String(x.text) }; });
+  try { localStorage.setItem(INFOKEY, JSON.stringify(clean)); } catch (e) { mem[INFOKEY] = JSON.stringify(clean); alert('This browser could not save it permanently.'); }
+  var added = Array.isArray(d.essays) ? essayImport(JSON.stringify(d.essays)).added : 0;
+  if (d.about && !lsGet('pd_profile_v1')) lsSet('pd_profile_v1', String(d.about).slice(0, 8000));
+  return { info: clean.length, essays: added };
+}
+document.addEventListener('toggle', function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-info'); if (id && !!INFO.open[id] !== e.target.open) { INFO.open[id] = e.target.open; document.getElementById('infoList').innerHTML = infoList(); } }, true);
+document.addEventListener('input', function (e) { if (e.target.getAttribute('data-act') === 'infoq') { INFO.q = e.target.value; document.getElementById('infoList').innerHTML = infoList(); } });
+
 /* ---------- views ---------- */
 var view = 'today';
-var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Calendar'], ['connect', 'Connect']];
+var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['info', 'My info'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Calendar'], ['connect', 'Connect']];
 var F = { q: '', cat: '', type: '', win: '', st: '', hideSkip: true, sort: 'date' };
 
 function eventsOn(d) {
@@ -210,10 +273,10 @@ function dayItems(iso) {
 }
 function agendaLi(x, iso) {
   var when = x.t ? '<b class="when">' + esc(fmtTime(x.t)) + '</b>' : '<b class="when muted">' + (x.k === 'due' ? 'Due' : 'Any time') + '</b>';
-  var g = '<a class="x" target="_blank" rel="noopener" title="Add to Google Calendar" href="' + gcal(x.title, iso, '') + '">&#128197;</a>';
+  var g = '<a class="x" target="_blank" rel="noopener" title="Add to Google Calendar" href="' + gcal(x.title, iso, '') + '">' + ico('cal') + '</a>';
   if (x.k === 'event') return '<li class="ag ag-event">' + when + '<span class="t">' + esc(x.title) + (x.weekly ? ' <span class="tag">weekly</span>' : '') + '</span>' + g + '<button class="x" data-act="delevent" data-id="' + x.id + '" title="Delete">&times;</button></li>';
   if (x.k === 'due') return '<li class="ag ag-due">' + when + '<span class="t' + (x.id ? ' click" data-act="detail" data-id="' + x.id : '') + '">' + esc(shortTxt(x.title, 48)) + ' <span class="tag">' + esc(x.kind) + '</span></span>' + (x.id ? sel(x.id, null, stNow(x.id)) : '') + '</li>';
-  return '<li class="ag ag-' + x.k + '">' + when + '<input type="checkbox" data-act="toggletask" data-id="' + x.id + '" aria-label="Done"><span class="t click" data-act="detail" data-id="' + x.id + '">' + esc(x.title) + '</span>' + (x.k === 'rem' ? '<button class="x" data-act="remics" data-id="' + x.id + '" title="Put on your phone calendar with an alarm">&#128276;</button>' : g) + '<button class="x" data-act="deltask" data-id="' + x.id + '" title="Delete">&times;</button></li>';
+  return '<li class="ag ag-' + x.k + '">' + when + '<input type="checkbox" data-act="toggletask" data-id="' + x.id + '" aria-label="Done"><span class="t click" data-act="detail" data-id="' + x.id + '">' + esc(x.title) + '</span>' + (x.k === 'rem' ? '<button class="x" data-act="remics" data-id="' + x.id + '" title="Put on your phone calendar with an alarm">' + ico('bell') + '</button>' : g) + '<button class="x" data-act="deltask" data-id="' + x.id + '" title="Delete">&times;</button></li>';
 }
 function agendaList(iso) { var items = dayItems(iso); return '<ul class="list agenda">' + (items.length ? items.map(function (x) { return agendaLi(x, iso); }).join('') : '<li class="muted">Nothing on this day.</li>') + '</ul>'; }
 function quickForm(iso) {
@@ -284,8 +347,8 @@ function vToday() {
   var dueToday = dl.filter(function (x) { return x.iso === tdy; }), over = S.tasks.filter(function (t) { return !t.done && t.due && t.due < tdy; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; });
   var week = dl.filter(function (x) { var n = daysUntil(x.iso); return n >= 0 && n <= 14; });
   var hero = dl.filter(function (x) { return x.iso >= tdy; })[0];
-  var o = '<div class="hd"><h1>' + g + ', ' + esc(S.profile.name || 'Palash') + '</h1><span class="row"><span class="muted">' + now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</span><button class="btn ghost small" data-act="readday">&#9658; Brief me</button></span></div>';
-  o += '<form data-form="jarvis" class="askbar"><input type="text" name="q" placeholder="Ask Vision, or tell it what to do" autocomplete="off"><button type="button" class="btn ghost" data-act="talk" aria-label="Talk">&#127908; Talk</button><button class="btn">Go</button></form>';
+  var o = '<div class="hd"><h1>' + g + ', ' + esc(S.profile.name || 'Palash') + '</h1><span class="row"><span class="muted">' + now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</span><button class="btn ghost small" data-act="readday">' + ico('play') + ' Brief me</button></span></div>';
+  o += '<form data-form="jarvis" class="askbar"><input type="text" name="q" placeholder="Ask Vision, or tell it what to do" autocomplete="off"><button type="button" class="btn ghost" data-act="talk" aria-label="Talk">' + ico('mic') + ' Talk</button><button class="btn">Go</button></form>';
   if (hero) o += '<div class="hero"><div><span class="kicker">Next up</span><h2>' + esc(hero.title) + '</h2><span class="muted">' + fmt(hero.iso) + ' · ' + hero.kind + '</span></div><div class="hero-r">' + ringHtml(daysUntil(hero.iso)) + '<div class="row">' + openBtn(hero.link) + (hero.id && !hero.task ? sel(hero.id, null, stNow(hero.id)) : '') + '</div></div></div>';
   o += '<div class="statbar">' + [['Due today', dueToday.length, dueToday.length ? 'hot' : ''], ['Overdue tasks', over.length, over.length ? 'bad' : ''], ['Next 14 days', week.length, '']].map(function (x) { return '<div class="stat ' + x[2] + '"><b data-count="' + x[1] + '">' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>';
   o += '<div class="two"><div><h2>Today</h2><div class="card">' + quickForm(tdy) + agendaList(tdy) + (over.length ? '<details><summary>Overdue (' + over.length + ')</summary><ul class="list">' + over.map(taskLi).join('') + '</ul></details>' : '') + '</div></div>';
@@ -340,7 +403,7 @@ function stCls(st) {
 }
 function stList(id) { var it = findItem(id); return it && it.list ? it.list : PST; }
 function stNow(id) { var it = findItem(id); return S.status[id] || (it && it.status) || 'Not started'; }
-function sel(id, list, cur) { return '<button type="button" class="stp stp-' + stCls(cur) + '" data-act="stmenu" data-id="' + id + '" aria-label="Status: ' + esc(cur) + '. Change">' + esc(cur) + ' <i>&#9662;</i></button>'; }
+function sel(id, list, cur) { return '<button type="button" class="stp stp-' + stCls(cur) + '" data-act="stmenu" data-id="' + id + '" aria-label="Status: ' + esc(cur) + '. Change">' + esc(cur) + ' ' + ico('down') + '</button>'; }
 function stChips(id, cur) { return '<div class="stchips">' + stList(id).map(function (o) { return '<button type="button" class="stp stp-' + stCls(o) + (o === cur ? ' on' : '') + '" data-act="setst" data-id="' + id + '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>'; }
 function closeStMenu() { var m = document.getElementById('stmenu'); if (m) m.parentNode.removeChild(m); }
 function openStMenu(btn, id) {
@@ -353,6 +416,7 @@ function openStMenu(btn, id) {
 function setStatusUI(id, v) {
   S.status[id] = v; save(); closeStMenu(); render();
   var md = document.getElementById('modal'); if (md && md.style.display === 'block') showDetail(id);
+  flashStatus(id, v);
 }
 function urg(iso) { if (!iso) return 'u-later'; var n = daysUntil(iso); return n < 0 ? 'u-over' : n === 0 ? 'u-today' : n <= 3 ? 'u-soon' : n <= 7 ? 'u-wk' : 'u-later'; }
 function chipTxt(iso) { if (!iso) return ''; var n = daysUntil(iso); return n < 0 ? (-n) + 'd overdue' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; }
@@ -407,7 +471,7 @@ function showDetail(id) {
     (it.list ? stChips(id, st) + '<p class="muted">Importance ' + starPicker(id) + '</p>' : '') +
     (it.todo.length ? '<h3>What to do <span class="muted">' + progOf(id) + '%</span></h3><ul class="steps chk">' + it.todo.map(function (x, i) { return '<li><label><input type="checkbox" data-act="chk" data-id="' + id + '" data-i="' + i + '"' + ((S.checks[id] || [])[i] ? ' checked' : '') + '> <span>' + esc(x) + '</span></label></li>'; }).join('') + '</ul>' : '') +
     (it.facts.filter(Boolean).length ? '<h3>Good to know</h3><ul class="steps">' + it.facts.filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
-    '<div class="row"><button class="btn ghost small" data-act="readitem" data-id="' + id + '">&#9658; Listen</button>' + (it.link ? openBtn(it.link, 'Open official page') : '') + '<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q=' + q + '">Search</a>' + (it.iso ? '<a class="btn ghost small" target="_blank" rel="noopener" href="' + gcal(it.title, it.iso, it.kind) + '">+ Calendar</a>' : '') + '<button class="btn ghost small" data-act="askabout" data-id="' + id + '">Ask assistant</button></div>' +
+    '<div class="row"><button class="btn ghost small" data-act="readitem" data-id="' + id + '">' + ico('play') + ' Listen</button>' + (it.link ? openBtn(it.link, 'Open official page') : '') + '<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q=' + q + '">Search</a>' + (it.iso ? '<a class="btn ghost small" target="_blank" rel="noopener" href="' + gcal(it.title, it.iso, it.kind) + '">+ Calendar</a>' : '') + '<button class="btn ghost small" data-act="askabout" data-id="' + id + '">Ask assistant</button></div>' +
     (it.task ? '' : '<h3>Your notes</h3><textarea data-act="note" data-id="' + id + '" placeholder="Notes">' + esc(S.notes[id] || '') + '</textarea>') + '</div>';
   m.style.display = 'block';
 }
@@ -603,7 +667,7 @@ function planPanel() {
 function vSched() {
   var now = new Date(), ti = dowIdx(now);
   var notif = ('Notification' in window) && Notification.permission !== 'granted';
-  var h2 = '<div class="hd"><h1>Calendar</h1><div class="row">' + (notif ? '<button class="btn ghost small" data-act="notify">&#128276; Turn on notifications</button>' : '') + '<button class="btn small" data-act="planrun">Plan my week</button></div></div>';
+  var h2 = '<div class="hd"><h1>Calendar</h1><div class="row">' + (notif ? '<button class="btn ghost small" data-act="notify">' + ico('bell') + ' Turn on notifications</button>' : '') + '<button class="btn small" data-act="planrun">Plan my week</button></div></div>';
   h2 += '<p class="legend"><i class="ag-event"></i>Block <i class="ag-rem"></i>Reminder <i class="ag-task"></i>Task <i class="ag-due"></i>Deadline</p>';
   if (PLAN.items.length || PLAN.msg) h2 += planPanel();
   h2 += calHtml();
@@ -810,12 +874,20 @@ var lastView = null;
 function render() {
   var viewChanged = view !== lastView; lastView = view;
   if (S && S.events) S.events = S.events.filter(function (e) { return !e.example; });
-  var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'confs' ? vConfs() : view === 'essays' ? vEssays() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
-  app.innerHTML = '<div class="shell"><nav class="side"><div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37e"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M244.4 143.5 A130.6 130.6 0 0 0 244.4 404.6 Z" fill="#eef2f5"/><path d="M268.2 107.8 A130.6 130.6 0 0 1 268.2 369.2 Z" fill="url(#sg)"/></svg><span>Sol</span></div>' + NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (view === n[0] ? 'on' : '') + '">' + n[1] + '</button>'; }).join('') + '<div class="grow"></div><button data-act="ask" class="ask">Vision <kbd>Ctrl K</kbd></button></nav><main' + (viewChanged ? ' class="enter"' : '') + '>' + body + '</main></div>';
+  var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'confs' ? vConfs() : view === 'essays' ? vEssays() : view === 'info' ? vInfo() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
+  app.innerHTML = '<div class="shell"><nav class="side"><div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37e"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M244.4 143.5 A130.6 130.6 0 0 0 244.4 404.6 Z" fill="#eef2f5"/><path d="M268.2 107.8 A130.6 130.6 0 0 1 268.2 369.2 Z" fill="url(#sg)"/></svg><span>Sol</span></div>' + NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (view === n[0] ? 'on' : '') + '">' + ico(n[0]) + n[1] + '</button>'; }).join('') + '<div class="grow"></div><button data-act="ask" class="ask">Vision <kbd>Ctrl K</kbd></button></nav><main' + (viewChanged ? ' class="enter"' : '') + '>' + body + '</main></div>';
   if (viewChanged) countUp();
   if (window.AI) AI.draw();
 }
 function go(v) { view = v; render(); window.scrollTo(0, 0); }
+
+/* ---------- motion that confirms something happened ---------- */
+function calm() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+/* after a status change, point at the pill that changed; a bigger ring for submitted or accepted */
+function flashStatus(id, status) {
+  var cls = /submit|accept|won|award|finalist|attend|regist/i.test(status) ? 'flash win' : 'flash';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-act="stmenu"][data-id="' + id + '"]'), function (p) { p.className += ' ' + cls; });
+}
 
 var LOOKKEY = 'pd_look_v1', ACCENTS = ['#0a74ff', '#5b5bf0', '#8b5cf6', '#e0457b', '#ef6c3a', '#17a398', '#2f9e44', '#374151'];
 function lookCfg() { var c = {}; try { c = JSON.parse(lsGet(LOOKKEY) || '{}'); } catch (e) {} return c; }
@@ -930,6 +1002,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'setst') { setStatusUI(id, b.getAttribute('data-v')); }
   else if (a === 'calmode') { CAL.mode = id; CAL.off = 0; render(); }
   else if (a === 'talk') { if (window.AI) AI.talk(); }
+  else if (a === 'infocopy') { var ix = infoAll().filter(function (x) { return x.id === id; })[0]; if (ix && navigator.clipboard) { navigator.clipboard.writeText(ix.text); b.textContent = 'Copied'; } }
   else if (a === 'freeai') { if (window.AI) AI.setupFree(); }
   else if (a === 'sattook') { S.sat.took = S.sat.took || {}; S.sat.took[id] = true; save(); render(); }
   else if (a === 'remdone' || a === 'snooze' || a === 'toastx') {
@@ -990,6 +1063,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) {
   var t = e.target, a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
+  if (t.id === 'infofile' && t.files[0]) { var r4 = new FileReader(); r4.onload = function () { try { var n4 = infoImport(String(r4.result)); alert('Imported ' + n4.info + ' sections of info and ' + n4.essays + ' new essay entries.'); render(); } catch (x) { alert('That file does not look like your info file.'); } }; r4.readAsText(t.files[0]); return; }
   if (t.id === 'essayfile' && t.files[0]) { var r3 = new FileReader(); r3.onload = function () { try { var n3 = essayImport(String(r3.result)); alert('Added ' + n3.added + ' essay(s).' + (n3.kept ? ' ' + n3.kept + ' already here were left as they are.' : '')); render(); } catch (x) { alert('That file does not look like an essays file.'); } }; r3.readAsText(t.files[0]); return; }
   if (a === 'essayfield') { var el = essays(), f = t.getAttribute('data-f'); el.forEach(function (x) { if (x.id === id) x[f] = t.value; }); essaysSave(el); return; }
   if (t.id === 'icsfile' && t.files[0]) { var r = new FileReader(); r.onload = function () { var n = importIcs(String(r.result)); save(); alert('Imported ' + n + ' item(s).'); go('school'); }; r.readAsText(t.files[0]); return; }
@@ -997,7 +1071,12 @@ document.addEventListener('change', function (e) {
   if (!a) return;
   if (a === 'satoff') { S.sat.off = t.checked; save(); render(); return; }
   if (a === 'satscore') { S.sat.scores = S.sat.scores || {}; S.sat.scores[id] = t.value; save(); return; }
-  if (a === 'toggletask') { S.tasks.forEach(function (x) { if (x.id === id) x.done = t.checked; }); save(); render(); }
+  if (a === 'toggletask') {
+    S.tasks.forEach(function (x) { if (x.id === id) x.done = t.checked; }); save();
+    /* saved first; the row then shows it is finished before the list redraws */
+    var row = t.checked && !calm() && t.closest && t.closest('li');
+    if (row) { row.className += ' done-out'; setTimeout(render, 420); } else render();
+  }
   else if (a === 'status') { S.status[id] = t.value; save(); render(); }
   else if (a === 'note') { S.notes[id] = t.value; save(); }
   else if (a === 'plan') { S.sat.plan[id] = t.checked; save(); }
@@ -1132,6 +1211,7 @@ window.PD = {
   speakable: function (t) { return speakable(t); },
   addTask: function (title, due, time) { var nt = { id: uid('t'), title: String(title).slice(0, 200), due: due || (time ? todayIso() : ''), course: '', type: time ? 'Reminder' : 'Task', done: false }; if (time) { nt.time = pad(+time.split(':')[0]) + ':' + time.split(':')[1]; askNotify(); } S.tasks.push(nt); save(); render(); },
   quickAdd: function (text, day) { return quickAdd(text, day); },
+  icon: function (n) { return ico(n); },
   brief: function () { return dayBrief(); },
   names: function () { var seen = {}; SEED.competitions.concat(SEED.programs, confList()).forEach(function (x) { String(x.name).toLowerCase().split(/[^a-z]+/).forEach(function (w) { if (w.length > 4) seen[w] = 1; }); }); return Object.keys(seen); },
   satTaken: function (score) { var past = SEED.sat.filter(function (s) { return daysUntil(s.date) <= 0; }).pop(); if (!past) return false; S.sat.took = S.sat.took || {}; S.sat.took[past.date] = true; if (score) { S.sat.scores = S.sat.scores || {}; S.sat.scores[past.date] = String(score); } save(); render(); return true; },
@@ -1144,7 +1224,7 @@ window.PD = {
   },
   setStatus: function (id, st) {
     var known = SEED.competitions.concat(SEED.programs, SEED.extra, confList()).some(function (x) { return x.id === id; });
-    if (!known) return false; var okSt = stList(id).filter(function (o) { return o.toLowerCase() === String(st).toLowerCase(); })[0]; if (!okSt) return false; S.status[id] = okSt; save(); render(); return true;
+    if (!known) return false; var okSt = stList(id).filter(function (o) { return o.toLowerCase() === String(st).toLowerCase(); })[0]; if (!okSt) return false; S.status[id] = okSt; save(); render(); flashStatus(id, st); return true;
   },
   snapshot: function () {
     var tdy = todayIso(), now = new Date();
