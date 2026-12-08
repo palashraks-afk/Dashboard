@@ -123,14 +123,70 @@ function allDeadlines() {
   S.tasks.forEach(function (t) { if (t.due && !t.done) out.push({ iso: t.due, title: t.title, kind: 'Task', id: t.id, task: true }); });
   SEED.competitions.forEach(function (c) { var st = S.status[c.id] || c.status; if (c.iso && !c.approx && st !== 'Skipped' && st !== 'Closed' && st !== 'Submitted') out.push({ iso: c.iso, title: c.name, kind: 'Competition', id: c.id, view: 'comps', link: c.link }); });
   SEED.programs.forEach(function (p) { var st = S.status[p.id] || p.status; if (p.iso && !p.approx && st !== 'Skipped' && st !== 'Closed' && st !== 'Submitted' && st !== 'Accepted' && st !== 'Rejected') out.push({ iso: p.iso, title: p.name, kind: p.cat === 'Internship / research' ? 'Internship' : 'Program', id: p.id, view: 'progs', link: p.link }); });
+  confList().forEach(function (k) { var st = S.status[k.id] || k.status; if (k.iso && ['Skipped', 'Closed', 'Submitted', 'Going', 'Attended'].indexOf(st) < 0) out.push({ iso: k.iso, title: k.name, kind: 'Conference', id: k.id, view: 'confs', link: k.link }); });
   SEED.sat.forEach(function (s) { out.push({ iso: s.reg, title: 'SAT registration deadline (test ' + fmt(s.date) + ')', kind: 'SAT', view: 'sat' }); out.push({ iso: s.date, title: 'SAT test day', kind: 'SAT', view: 'sat' }); });
   out.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0; });
   return out;
 }
 
+/* ---------- conferences ---------- */
+var KST = ['Not started', 'Planning', 'Submitted', 'Going', 'Attended', 'Skipped', 'Closed'];
+function confList() { return SEED.conferences || []; }
+function vConfs() {
+  function key(k) { return ((S.status[k.id] || k.status) === 'Closed' ? 'zz' : '') + (k.iso || '9999'); }
+  var rows = confList().slice().sort(function (a, b) { return F.sort === 'rank' ? byStars(a, b, key(a), key(b)) : (key(a) < key(b) ? -1 : 1); });
+  var o = '<div class="hd"><h1>Conferences</h1>' + segHtml() + '</div>' + colHead('Act by', 'Conference', 'What to do next', 'Status') + '<div class="rows">';
+  rows.forEach(function (k) {
+    var st = S.status[k.id] || k.status || 'Not started';
+    o += dRow({ id: k.id, iso: k.iso, dateText: k.dateText, closed: st === 'Closed', name: k.name, stars: starsOf(k.id), prog: progOf(k.id), sub: k.event + ' · ' + shortTxt(k.where, 30), next: firstStep(k.next, 90), st: sel(k.id, KST, st) });
+  });
+  return o + '</div><p class="muted">Tap a row for cost, who can go and the official page.</p>';
+}
+
+/* ---------- essays: this browser only, never part of S, so never synced ---------- */
+var ESSKEY = 'pd_essays_v1', ESS = { q: '', open: {} };
+function essays() { try { return JSON.parse(lsGet(ESSKEY) || '[]'); } catch (e) { return []; } }
+function essaysSave(list) { try { localStorage.setItem(ESSKEY, JSON.stringify(list)); } catch (e) { mem[ESSKEY] = JSON.stringify(list); alert('This browser could not save the essays. Export a backup now.'); } }
+function words(t) { return (String(t || '').match(/\S+/g) || []).length; }
+function essaySource(x) { return [x.title, x.group, x.prompt, x.text].join(' ').toLowerCase(); }
+function essayList() {
+  var all = essays(), q = ESS.q.toLowerCase(), rows = all.filter(function (x) { return !q || essaySource(x).indexOf(q) >= 0; });
+  if (!all.length) return '<div class="card">No essays on this device yet. Use Import file and pick your essays file, or add one.</div>';
+  var groups = {}; rows.forEach(function (x) { (groups[x.group || 'Other'] = groups[x.group || 'Other'] || []).push(x); });
+  return Object.keys(groups).map(function (g) {
+    return '<h2>' + esc(g) + '</h2>' + groups[g].map(function (x) {
+      var id = esc(x.id);
+      return '<details data-essay="' + id + '"' + (ESS.open[x.id] ? ' open' : '') + '><summary>' + esc(x.title || 'Untitled') + ' <span class="muted">' + words(x.text) + ' words</span></summary>' +
+        (x.note ? '<p class="muted">' + esc(x.note) + '</p>' : '') +
+        '<div class="filters"><input type="text" data-act="essayfield" data-f="title" data-id="' + id + '" value="' + esc(x.title) + '" placeholder="Title"><input type="text" data-act="essayfield" data-f="group" data-id="' + id + '" value="' + esc(x.group) + '" placeholder="Program or school"></div>' +
+        '<textarea data-act="essayfield" data-f="prompt" data-id="' + id + '" placeholder="Prompt">' + esc(x.prompt) + '</textarea>' +
+        '<textarea class="essay-text" data-act="essayfield" data-f="text" data-id="' + id + '" placeholder="Essay">' + esc(x.text) + '</textarea>' +
+        '<div class="row"><button class="btn ghost small" data-act="essaycopy" data-id="' + id + '">Copy text</button><button class="btn ghost small" data-act="essaydel" data-id="' + id + '">Delete</button></div></details>';
+    }).join('');
+  }).join('') || '<div class="card">Nothing matches that search.</div>';
+}
+function vEssays() {
+  return '<div class="hd"><h1>Essays</h1></div><p class="muted">Saved in this browser only. They are not synced and not on GitHub, so use Export backup to move them to another device.</p>' +
+    '<div class="filters"><input type="search" data-act="essayq" placeholder="Search essays" value="' + esc(ESS.q) + '"><button class="btn small" data-act="essaynew">Add essay</button><label class="btn ghost small">Import file<input type="file" id="essayfile" accept=".json" hidden></label><button class="btn ghost small" data-act="essayexport">Export backup</button></div>' +
+    '<div id="essayList">' + essayList() + '</div>';
+}
+function essayImport(raw) {
+  var inc = JSON.parse(raw); if (inc && inc.essays) inc = inc.essays;
+  if (!Array.isArray(inc)) throw new Error('not a list');
+  var list = essays(), added = 0, kept = 0;
+  inc.forEach(function (x) {
+    if (!x || !x.text) return;
+    var e = { id: String(x.id || uid('es')).replace(/[^\w-]/g, ''), title: String(x.title || ''), group: String(x.group || ''), prompt: String(x.prompt || ''), note: String(x.note || ''), text: String(x.text) };
+    if (list.some(function (y) { return y.id === e.id; })) kept++; else { list.push(e); added++; }
+  });
+  essaysSave(list); return { added: added, kept: kept };
+}
+document.addEventListener('toggle', function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-essay'); if (id) ESS.open[id] = e.target.open; }, true);
+document.addEventListener('input', function (e) { if (e.target.getAttribute('data-act') === 'essayq') { ESS.q = e.target.value; document.getElementById('essayList').innerHTML = essayList(); } });
+
 /* ---------- views ---------- */
 var view = 'today';
-var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Schedule'], ['connect', 'Connect']];
+var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Schedule'], ['connect', 'Connect']];
 var F = { q: '', cat: '', type: '', win: '', st: '', hideSkip: true, sort: 'date' };
 
 function eventsOn(d) {
@@ -239,7 +295,8 @@ var PSTAR = { p109: 3, p110: 3, p111: 3, p112: 2, p113: 4, p102: 3, p103: 3, p10
 function starsOf(id) {
   var v = S.stars && S.stars[id]; if (v) return v;
   var c = SEED.competitions.filter(function (x) { return x.id === id; })[0];
-  return c ? (c.prestige || 3) : (PSTAR[id] || 3);
+  var k = confList().filter(function (x) { return x.id === id; })[0];
+  return c ? (c.prestige || 3) : k ? k.stars : (PSTAR[id] || 3);
 }
 function starsHtml(n) { return '<span class="stars" aria-label="Importance ' + n + ' of 5">' + '\u2605'.repeat(n) + '<i>' + '\u2605'.repeat(5 - n) + '</i></span>'; }
 function starPicker(id) { var n = starsOf(id), o = '<span class="rate">'; for (var i = 1; i <= 5; i++) o += '<button type="button" class="star' + (i <= n ? ' on' : '') + '" data-act="setstar" data-id="' + id + '" data-v="' + i + '" aria-label="' + i + ' stars">\u2605</button>'; return o + '</span>'; }
@@ -260,6 +317,8 @@ function findItem(id) {
   if (c) return { kind: 'Competition', id: id, title: c.name, sub: c.sub, iso: c.iso, dateText: c.dateText, status: c.status, todo: sentences(c.needs), facts: [c.dateNote, c.elig ? 'Who can enter: ' + c.elig : '', c.verified ? 'Checked against the official source on ' + c.verified + '.' : ''], link: c.link, list: CST, src: c.src };
   var p = SEED.programs.filter(function (x) { return x.id === id; })[0];
   if (p) return { kind: p.cat === 'Internship / research' ? 'Internship' : 'Program', id: id, title: p.name, sub: p.get, iso: p.approx ? '' : p.iso, dateText: (p.dateText || p.date) + (p.approx ? ' (approx)' : ''), todo: sentences(p.next), facts: [p.pay, p.type ? 'Type: ' + p.type : '', p.verified ? 'Checked against the official source on ' + p.verified + '.' : ''], link: p.link, list: PST, search: !p.link };
+  var k = confList().filter(function (x) { return x.id === id; })[0];
+  if (k) return { kind: 'Conference', id: id, title: k.name, sub: k.sub, iso: k.iso, dateText: k.dateText, status: k.status, todo: sentences(k.next), facts: ['When: ' + k.event, 'Where: ' + k.where, 'Cost: ' + k.cost, 'Who can go: ' + k.who, k.note || '', 'Checked against the official page on ' + k.verified + '.'], link: k.link, list: KST };
   var t = S.tasks.filter(function (x) { return x.id === id; })[0];
   if (t) { var sd = SEED.tasks.filter(function (x) { return x.id === id; })[0] || {}; return { kind: 'Task', id: id, title: t.title, sub: t.course || '', iso: t.due, dateText: t.due ? fmt(t.due) : 'No date', todo: sentences(t.info || sd.info || ''), facts: [], link: t.link || sd.link, task: true }; }
   return null;
@@ -673,7 +732,7 @@ var lastView = null;
 function render() {
   var viewChanged = view !== lastView; lastView = view;
   if (S && S.events) S.events = S.events.filter(function (e) { return !e.example; });
-  var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
+  var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'confs' ? vConfs() : view === 'essays' ? vEssays() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
   app.innerHTML = '<div class="shell"><nav class="side"><div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37e"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M244.4 143.5 A130.6 130.6 0 0 0 244.4 404.6 Z" fill="#eef2f5"/><path d="M268.2 107.8 A130.6 130.6 0 0 1 268.2 369.2 Z" fill="url(#sg)"/></svg><span>Sol</span></div>' + NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (view === n[0] ? 'on' : '') + '">' + n[1] + '</button>'; }).join('') + '<div class="grow"></div><button data-act="ask" class="ask">Ask <kbd>Ctrl K</kbd></button></nav><main' + (viewChanged ? ' class="enter"' : '') + '>' + body + '</main></div>';
   if (viewChanged) countUp();
   if (window.AI) AI.draw();
@@ -761,7 +820,11 @@ document.addEventListener('click', function (e) {
   var nav = e.target.closest('[data-nav]'); if (nav) { go(nav.getAttribute('data-nav')); return; }
   var b = e.target.closest('[data-act]'); if (!b) return;
   var a = b.getAttribute('data-act'), id = b.getAttribute('data-id');
-  if (a === 'deltask') { S.tasks = S.tasks.filter(function (t) { return t.id !== id; }); save(); render(); }
+  if (a === 'essaynew') { var nl = essays(), nid = uid('es'); nl.unshift({ id: nid, title: 'New essay', group: '', prompt: '', note: '', text: '' }); essaysSave(nl); ESS.q = ''; ESS.open[nid] = true; render(); }
+  else if (a === 'essaydel') { if (confirm('Delete this essay from this device? This cannot be undone.')) { essaysSave(essays().filter(function (x) { return x.id !== id; })); render(); } }
+  else if (a === 'essaycopy') { var ec = essays().filter(function (x) { return x.id === id; })[0]; if (ec && navigator.clipboard) navigator.clipboard.writeText(ec.text).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Copy failed'; }); }
+  else if (a === 'essayexport') { download('essays-backup.json', JSON.stringify(essays(), null, 2), 'application/json'); }
+  else if (a === 'deltask') { S.tasks = S.tasks.filter(function (t) { return t.id !== id; }); save(); render(); }
   else if (a === 'delevent') { S.events = S.events.filter(function (t) { return t.id !== id; }); save(); render(); }
   else if (a === 'setstar') { S.stars = S.stars || {}; S.stars[id] = +b.getAttribute('data-v'); save(); render(); showDetail(id); }
   else if (a === 'sortset') { F.sort = id; render(); }
@@ -809,6 +872,8 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) {
   var t = e.target, a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
+  if (t.id === 'essayfile' && t.files[0]) { var r3 = new FileReader(); r3.onload = function () { try { var n3 = essayImport(String(r3.result)); alert('Added ' + n3.added + ' essay(s).' + (n3.kept ? ' ' + n3.kept + ' already here were left as they are.' : '')); render(); } catch (x) { alert('That file does not look like an essays file.'); } }; r3.readAsText(t.files[0]); return; }
+  if (a === 'essayfield') { var el = essays(), f = t.getAttribute('data-f'); el.forEach(function (x) { if (x.id === id) x[f] = t.value; }); essaysSave(el); return; }
   if (t.id === 'icsfile' && t.files[0]) { var r = new FileReader(); r.onload = function () { var n = importIcs(String(r.result)); save(); alert('Imported ' + n + ' item(s).'); go('school'); }; r.readAsText(t.files[0]); return; }
   if (t.id === 'jsonfile' && t.files[0]) { var r2 = new FileReader(); r2.onload = function () { try { var p = JSON.parse(String(r2.result)); if (p && p.tasks) { S = p; if (!S.profile) S.profile = { name: 'Palash', pinHash: '' }; save(); alert('Data imported.'); render(); } else alert('That file does not look like a dashboard export.'); } catch (x) { alert('Could not read that file.'); } }; r2.readAsText(t.files[0]); return; }
   if (!a) return;
@@ -898,6 +963,7 @@ function findByName(q) {
   var best = null, bs = 0, all = [];
   SEED.competitions.forEach(function (c) { all.push([c.id, c.name + ' ' + (c.sub || '')]); });
   SEED.programs.forEach(function (p) { all.push([p.id, p.name + ' ' + (p.get || '')]); });
+  confList().forEach(function (k) { all.push([k.id, k.name + ' ' + k.sub]); });
   S.tasks.forEach(function (t) { all.push([t.id, t.title + ' ' + (t.course || '')]); });
   all.forEach(function (a) {
     var hay = a[1].toLowerCase().replace(/[^a-z0-9 ]/g, ' '), sc = 0;
@@ -933,6 +999,7 @@ window.PD = {
     var pool = [];
     SEED.competitions.forEach(function (c) { pool.push({ id: c.id, name: c.name, text: [c.sub, c.needs, c.dateNote, c.elig].join(' ') }); });
     SEED.programs.forEach(function (p) { pool.push({ id: p.id, name: p.name, text: [p.get, p.next, p.type, p.pay, p.dateText].join(' ') }); });
+    confList().forEach(function (k) { pool.push({ id: k.id, name: k.name, text: [k.sub, k.next, k.where, k.who, 'conference'].join(' ') }); });
     S.tasks.forEach(function (t) { pool.push({ id: t.id, name: t.title, text: [t.info, t.course].join(' ') }); });
     var sc = pool.map(function (x) { var n = x.name.toLowerCase(), t = x.text.toLowerCase(), s0 = 0; qs.forEach(function (w) { if (n.indexOf(w) >= 0) s0 += 3; if (t.indexOf(w) >= 0) s0 += 1; }); return { x: x, s: s0 }; }).filter(function (r) { return r.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, limit || 6);
     return sc.map(function (r) { var it = findItem(r.x.id); if (!it) return null; var raw = SEED.competitions.concat(SEED.programs).filter(function (z) { return z.id === it.id; })[0] || {}; return { id: it.id, name: it.title, kind: it.kind, date: it.dateText, status: S.status[it.id] || it.status || 'Not started', stars: it.list ? starsOf(it.id) : undefined, cost: raw.pay || '', checked: raw.verified ? 'verified ' + raw.verified : '', steps: it.todo.slice(0, 4), notes: it.facts.filter(Boolean).slice(0, 3), link: it.link || '' }; }).filter(Boolean);
@@ -943,7 +1010,7 @@ window.PD = {
   speakable: function (t) { return speakable(t); },
   addTask: function (title, due) { S.tasks.push({ id: uid('t'), title: String(title).slice(0, 200), due: due || '', course: '', type: 'Task', done: false }); save(); render(); },
   setStatus: function (id, st) {
-    var known = SEED.competitions.concat(SEED.programs, SEED.extra).some(function (x) { return x.id === id; });
+    var known = SEED.competitions.concat(SEED.programs, SEED.extra, confList()).some(function (x) { return x.id === id; });
     if (!known) return false; S.status[id] = st; save(); render(); return true;
   },
   snapshot: function () {
