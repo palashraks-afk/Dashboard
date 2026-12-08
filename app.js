@@ -214,7 +214,7 @@ function infoAll() { try { return JSON.parse(lsGet(INFOKEY) || '[]'); } catch (e
 /* table rows were saved as "a | b | c" lines: draw them as tables again */
 function docHtml(text) {
   var out = '', rows = [];
-  function flush() { if (rows.length) out += '<div class="doc-tw"><table>' + rows.map(function (r) { return '<tr>' + r.split(' | ').map(function (c) { return '<td>' + linkify(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; rows = []; }
+  function flush() { if (rows.length) out += '<div class="doc-tw"><table>' + rows.map(function (r) { return '<tr>' + r.split(' | ').map(function (c) { return '<td' + (c.length <= 3 ? ' class="n"' : '') + '>' + linkify(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; rows = []; }
   String(text).split('\n').forEach(function (l) {
     if (l.indexOf(' | ') >= 0) { rows.push(l); return; }
     flush();

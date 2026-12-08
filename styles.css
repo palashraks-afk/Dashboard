@@ -481,7 +481,7 @@ button.x .ic,a.x .ic{width:16px;height:16px}
 .doc-tw{overflow-x:auto;margin:8px 0;max-width:100%}
 .doc table{border-collapse:collapse;font-size:13px}
 .doc td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;overflow-wrap:break-word}
-.doc td:first-child{white-space:nowrap}
+.doc td.n{white-space:nowrap}
 .doc tr:first-child td{font-weight:600}
 details>summary{cursor:pointer;padding:4px 0;font-weight:600}
 main h2{margin-top:22px}
