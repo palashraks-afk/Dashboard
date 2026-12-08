@@ -54,12 +54,13 @@ function defaultState() {
   };
 }
 var S;
+function tidy(st) { if (!st.satMig) { (st.tasks || []).forEach(function (t) { if (t.id === 't4') t.done = true; }); st.satMig = 1; } return st; }
 function load() {
   var raw = lsGet(KEY), d = defaultState();
   if (raw) { try { var p = JSON.parse(raw); for (var k in d) if (p[k] === undefined) p[k] = d[k]; if (p.tasks && !p.tasks.some(function (t) { return t.id === 't7'; })) { p.tasks.push({ id: 't7', title: 'Finish Xylem submission', due: '2026-11-19', course: 'Science Fair', type: 'Deadline', info: 'Hard deadline is Nov 20, 1 pm PT and late entries are not accepted, so aim to finish Nov 19. Get the parent consent form signed. Submit on the Xylem platform.', link: 'https://xyleminnovationchallenge.bemyapp.com/', done: false }); lsSet(KEY, JSON.stringify(p)); }
     if (p.events && !p.events.some(function (e) { return e.id === 'e3'; })) { p.events.push({ id: 'e3', title: 'SAT prep', start: '17:30', end: '18:30', cat: 'sat', date: '2026-11-17' }); lsSet(KEY, JSON.stringify(p)); }
-    if (p.sat && p.sat.tests && p.sat.tests.length) { p.sat.tests = []; lsSet(KEY, JSON.stringify(p)); } S = p; return; } catch (e) {} }
-  S = d;
+    if (p.sat && p.sat.tests && p.sat.tests.length) { p.sat.tests = []; lsSet(KEY, JSON.stringify(p)); } S = tidy(p); return; } catch (e) {} }
+  S = tidy(d);
 }
 var pushTimer = null;
 function save() { S.updated = Date.now(); lsSet(KEY, JSON.stringify(S)); if (cloudOn() && session()) { clearTimeout(pushTimer); setSync('Saving...'); pushTimer = setTimeout(cloudPush, 600); } }
@@ -118,13 +119,16 @@ function cloudPush() {
 }
 
 /* ---------- aggregate dates ---------- */
+function satTook(s) { return !!(s.taken || (S.sat.took || {})[s.date]); }
+function satSkip(s) { return !!S.sat.off || satTook(s); }
+function satNext() { return SEED.sat.filter(function (s) { return !satSkip(s) && daysUntil(s.reg) >= 0; })[0]; }
 function allDeadlines() {
   var out = [];
   S.tasks.forEach(function (t) { if (t.due && !t.done) out.push({ iso: t.due, title: t.title, kind: 'Task', id: t.id, task: true }); });
   SEED.competitions.forEach(function (c) { var st = S.status[c.id] || c.status; if (c.iso && !c.approx && st !== 'Skipped' && st !== 'Closed' && st !== 'Submitted') out.push({ iso: c.iso, title: c.name, kind: 'Competition', id: c.id, view: 'comps', link: c.link }); });
   SEED.programs.forEach(function (p) { var st = S.status[p.id] || p.status; if (p.iso && !p.approx && st !== 'Skipped' && st !== 'Closed' && st !== 'Submitted' && st !== 'Accepted' && st !== 'Rejected') out.push({ iso: p.iso, title: p.name, kind: p.cat === 'Internship / research' ? 'Internship' : 'Program', id: p.id, view: 'progs', link: p.link }); });
   confList().forEach(function (k) { var st = S.status[k.id] || k.status; if (k.iso && ['Skipped', 'Closed', 'Submitted', 'Going', 'Attended'].indexOf(st) < 0) out.push({ iso: k.iso, title: k.name, kind: 'Conference', id: k.id, view: 'confs', link: k.link }); });
-  SEED.sat.forEach(function (s) { out.push({ iso: s.reg, title: 'SAT registration deadline (test ' + fmt(s.date) + ')', kind: 'SAT', view: 'sat' }); out.push({ iso: s.date, title: 'SAT test day', kind: 'SAT', view: 'sat' }); });
+  SEED.sat.forEach(function (s) { if (satSkip(s)) return; out.push({ iso: s.reg, title: 'SAT registration deadline (test ' + fmt(s.date) + ')', kind: 'SAT', view: 'sat' }); out.push({ iso: s.date, title: 'SAT test day', kind: 'SAT', view: 'sat' }); });
   out.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0; });
   return out;
 }
@@ -186,7 +190,7 @@ document.addEventListener('input', function (e) { if (e.target.getAttribute('dat
 
 /* ---------- views ---------- */
 var view = 'today';
-var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Schedule'], ['connect', 'Connect']];
+var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Calendar'], ['connect', 'Connect']];
 var F = { q: '', cat: '', type: '', win: '', st: '', hideSkip: true, sort: 'date' };
 
 function eventsOn(d) {
@@ -194,46 +198,98 @@ function eventsOn(d) {
   return S.events.filter(function (e) { return (e.days && e.days.indexOf(di) >= 0) || e.date === iso; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
 }
 function openBtn(link, label) { return link ? '<a class="btn small" href="' + esc(link) + '" target="_blank" rel="noopener">' + (label || 'Open') + ' &#8599;</a>' : ''; }
-var CAL = { off: 0, sel: null };
+var CAL = { off: 0, sel: null, mode: 'month', msg: '' };
 var MONFULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-function dayAgenda(iso) {
-  var evs = eventsOn(parseIso(iso)), dls = allDeadlines().filter(function (x) { return x.iso === iso && (x.id || x.kind === 'SAT'); });
-  var o = '<div class="cal-ag"><b>' + fmt(iso) + '</b><ul class="list">';
-  evs.forEach(function (e) { o += '<li><span class="t"><b>' + esc(fmtTime(e.start)) + '</b> ' + esc(e.title) + '</span><button class="x" data-act="delevent" data-id="' + e.id + '" title="Delete">&times;</button></li>'; });
-  dls.forEach(function (x) { o += '<li><span class="t' + (x.id ? ' click' : '') + '"' + (x.id ? ' data-act="detail" data-id="' + x.id + '"' : '') + '>' + esc(shortTxt(x.title, 40)) + ' <span class="tag">' + x.kind + '</span></span></li>'; });
-  if (!evs.length && !dls.length) o += '<li class="muted">Nothing on this day.</li>';
-  return o + '</ul></div>';
+function tasksOn(iso) { return S.tasks.filter(function (t) { return !t.done && t.due === iso; }).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; }); }
+function dayItems(iso) {
+  var out = [];
+  eventsOn(parseIso(iso)).forEach(function (e) { out.push({ k: 'event', t: e.start, title: e.title, id: e.id, cat: e.cat, end: e.end, weekly: !e.date }); });
+  tasksOn(iso).forEach(function (t) { out.push({ k: t.time ? 'rem' : 'task', t: t.time || '', title: t.title, id: t.id }); });
+  allDeadlines().filter(function (x) { return x.iso === iso && !x.task && (x.id || x.kind === 'SAT'); }).forEach(function (x) { out.push({ k: 'due', t: '', title: x.title, id: x.id || '', kind: x.kind }); });
+  return out.sort(function (a, b) { return (a.t || '99') < (b.t || '99') ? -1 : 1; });
+}
+function agendaLi(x, iso) {
+  var when = x.t ? '<b class="when">' + esc(fmtTime(x.t)) + '</b>' : '<b class="when muted">' + (x.k === 'due' ? 'Due' : 'Any time') + '</b>';
+  var g = '<a class="x" target="_blank" rel="noopener" title="Add to Google Calendar" href="' + gcal(x.title, iso, '') + '">&#128197;</a>';
+  if (x.k === 'event') return '<li class="ag ag-event">' + when + '<span class="t">' + esc(x.title) + (x.weekly ? ' <span class="tag">weekly</span>' : '') + '</span>' + g + '<button class="x" data-act="delevent" data-id="' + x.id + '" title="Delete">&times;</button></li>';
+  if (x.k === 'due') return '<li class="ag ag-due">' + when + '<span class="t' + (x.id ? ' click" data-act="detail" data-id="' + x.id : '') + '">' + esc(shortTxt(x.title, 48)) + ' <span class="tag">' + esc(x.kind) + '</span></span>' + (x.id ? sel(x.id, null, stNow(x.id)) : '') + '</li>';
+  return '<li class="ag ag-' + x.k + '">' + when + '<input type="checkbox" data-act="toggletask" data-id="' + x.id + '" aria-label="Done"><span class="t click" data-act="detail" data-id="' + x.id + '">' + esc(x.title) + '</span>' + (x.k === 'rem' ? '<button class="x" data-act="remics" data-id="' + x.id + '" title="Put on your phone calendar with an alarm">&#128276;</button>' : g) + '<button class="x" data-act="deltask" data-id="' + x.id + '" title="Delete">&times;</button></li>';
+}
+function agendaList(iso) { var items = dayItems(iso); return '<ul class="list agenda">' + (items.length ? items.map(function (x) { return agendaLi(x, iso); }).join('') : '<li class="muted">Nothing on this day.</li>') + '</ul>'; }
+function quickForm(iso) {
+  return '<form data-form="quick" data-day="' + iso + '" class="quick"><input type="text" name="title" placeholder="Try: study 5pm, or remind me to email Duncan at 3:30pm" required autocomplete="off"><button class="btn">Add</button></form>' + (CAL.msg ? '<p class="ok-msg">' + esc(CAL.msg) + '</p>' : '');
+}
+function dayAgenda(iso) { return '<div class="cal-ag"><b>' + fmt(iso) + '</b>' + quickForm(iso) + agendaList(iso) + '</div>'; }
+function cellChips(iso) {
+  var items = dayItems(iso);
+  return '<span class="cal-chips">' + items.slice(0, 3).map(function (x) { return '<em class="ag-' + x.k + '">' + esc(shortTxt(x.title, 18)) + '</em>'; }).join('') + (items.length > 3 ? '<em class="more">+' + (items.length - 3) + '</em>' : '') + '</span><span class="cal-dots">' + items.slice(0, 3).map(function (x) { return '<i class="ag-' + x.k + '"></i>'; }).join('') + '</span>';
+}
+function calCell(d) {
+  var iso = isoOf(d);
+  return '<button class="cal-c' + (iso === todayIso() ? ' today' : '') + (iso === (CAL.sel || todayIso()) ? ' sel' : '') + '" data-act="calday" data-id="' + iso + '"><span class="num">' + d.getDate() + '</span>' + cellChips(iso) + '</button>';
 }
 function calHtml() {
-  var tdy = todayIso(), sel = CAL.sel || tdy;
-  var b = new Date(); b.setDate(1); b.setMonth(b.getMonth() + CAL.off);
-  var y = b.getFullYear(), m = b.getMonth(), lead = dowIdx(b), n = new Date(y, m + 1, 0).getDate(), by = {};
-  allDeadlines().forEach(function (x) { if (x.id || x.kind === 'SAT') (by[x.iso] = by[x.iso] || []).push(x); });
-  var o = '<div class="cal"><div class="cal-hd"><button class="x" data-act="calprev" aria-label="Previous month">&#8249;</button><b>' + MONFULL[m] + ' ' + y + '</b><button class="btn ghost small" data-act="caltoday">Today</button><button class="x" data-act="calnext" aria-label="Next month">&#8250;</button></div><div class="cal-g">';
-  DOW.forEach(function (d) { o += '<div class="cal-dw">' + d.slice(0, 2) + '</div>'; });
-  for (var i = 0; i < lead; i++) o += '<div></div>';
-  for (var d = 1; d <= n; d++) {
-    var iso = y + '-' + pad(m + 1) + '-' + pad(d), ne = eventsOn(new Date(y, m, d)).length, nd = (by[iso] || []).length;
-    o += '<button class="cal-c' + (iso === tdy ? ' today' : '') + (iso === sel ? ' sel' : '') + '" data-act="calday" data-id="' + iso + '"><span>' + d + '</span><span class="cal-dots">' + (ne ? '<i></i>' : '') + (nd ? '<i class="d"></i>' : '') + (nd > 1 ? '<i class="d"></i>' : '') + '</span></button>';
+  var sel0 = CAL.sel || todayIso(), week = CAL.mode === 'week', b = new Date(), title, cells = '', i;
+  if (week) {
+    b.setDate(b.getDate() - dowIdx(b) + CAL.off * 7);
+    var end = new Date(b); end.setDate(end.getDate() + 6);
+    title = fmtShort(isoOf(b)) + ' to ' + fmtShort(isoOf(end));
+    for (i = 0; i < 7; i++) { var d = new Date(b); d.setDate(b.getDate() + i); cells += calCell(d); }
+  } else {
+    b.setDate(1); b.setMonth(b.getMonth() + CAL.off);
+    var y = b.getFullYear(), m = b.getMonth(), n = new Date(y, m + 1, 0).getDate();
+    title = MONFULL[m] + ' ' + y;
+    for (i = 0; i < dowIdx(b); i++) cells += '<div></div>';
+    for (i = 1; i <= n; i++) cells += calCell(new Date(y, m, i));
   }
-  return o + '</div>' + dayAgenda(sel) + '</div>';
+  var o = '<div class="cal big' + (week ? ' week' : '') + '"><div class="cal-hd"><button class="x" data-act="calprev" aria-label="Previous">&#8249;</button><b>' + title + '</b><button class="x" data-act="calnext" aria-label="Next">&#8250;</button><button class="btn ghost small" data-act="caltoday">Today</button><div class="seg" role="group">' + [['month', 'Month'], ['week', 'Week']].map(function (v) { return '<button data-act="calmode" data-id="' + v[0] + '" class="' + (CAL.mode === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div></div><div class="cal-g">';
+  DOW.forEach(function (d) { o += '<div class="cal-dw">' + d + '</div>'; });
+  return o + cells + '</div>' + dayAgenda(sel0) + '</div>';
+}
+/* plain words to a reminder, calendar block or task */
+function quickAdd(text, dayIso) {
+  var raw = String(text || '').trim(); if (!raw) return null;
+  var isRem = /^(please |can you |could you )?(remind|set (a |an )?(reminder|alarm|timer)|dont let me forget|don't let me forget)/i.test(raw);
+  var rel = /\bin (\d+) ?(minutes?|mins?|hours?|hrs?)\b/i.exec(raw), range = /\b(?:from )?(\d{1,2})(?::(\d\d))?\s*(am|pm)?\s*(?:-|to)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)\b/i.exec(raw);
+  var src = raw, rt = null;
+  if (rel) { var at = new Date(Date.now() + (+rel[1]) * (rel[2][0].toLowerCase() === 'h' ? 60 : 1) * 60000); rt = { iso: isoOf(at), time: pad(at.getHours()) + ':' + pad(at.getMinutes()) }; src = src.replace(rel[0], ' '); isRem = true; }
+  var endT = '', startT = '';
+  if (range) {
+    var h1 = +range[1] % 12, h2 = +range[4] % 12, p2 = range[6].toLowerCase(), p1 = (range[3] || (h1 <= h2 ? p2 : 'am')).toLowerCase();
+    startT = pad(h1 + (p1 === 'pm' ? 12 : 0)) + ':' + (range[2] || '00'); endT = pad(h2 + (p2 === 'pm' ? 12 : 0)) + ':' + (range[5] || '00');
+    src = src.replace(range[0], ' ');
+  }
+  var w = parseWhen(src);
+  var title = w.rest.replace(/^(please |pls |can you |could you )/i, '').replace(/^(remind me( to| about)?|set (a |an )?(reminder|alarm|timer)( to| for)?|add( a| an| the)?( task| reminder| event| todo)?( to| for| called)?|put|schedule|create|make|i have to|i need to|i gotta|i have|i got|dont let me forget( to)?|don't let me forget( to)?)(\s+|$)/i, '').replace(/\b(to|on|in) my (calendar|schedule|list|tasks?)\b/gi, '').replace(/\s+/g, ' ').trim();
+  if (!title) title = isRem ? 'Reminder' : '';
+  if (!title) return null;
+  title = cap(title);
+  var time = startT || (rt ? rt.time : w.time), iso = rt ? rt.iso : (w.iso || dayIso || '');
+  if (time && !iso) { var now = new Date(); iso = time > pad(now.getHours()) + ':' + pad(now.getMinutes()) ? todayIso() : isoOf(new Date(Date.now() + 864e5)); }
+  var dayTxt = iso ? (iso === todayIso() ? 'today' : fmtShort(iso)) : '';
+  if (time && !isRem) {
+    if (!endT) endT = pad((+time.slice(0, 2) + 1) % 24) + time.slice(2);
+    S.events.push({ id: uid('e'), title: title, start: time, end: endT, cat: 'life', date: iso }); save(); render();
+    return { text: 'On your calendar: ' + title + ', ' + dayTxt + ' ' + fmtTime(time) + ' to ' + fmtTime(endT) + '.' };
+  }
+  var task = { id: uid('t'), title: title, due: iso || (isRem ? todayIso() : ''), course: '', type: time ? 'Reminder' : 'Task', done: false };
+  if (time) task.time = time;
+  S.tasks.push(task); save(); render();
+  if (time) askNotify();
+  return { text: time ? 'Reminder set: ' + title + ', ' + dayTxt + ' at ' + fmtTime(time) + '.' : 'Added task: ' + title + (task.due ? ', due ' + dayTxt + '.' : ', no date.') };
 }
 function vToday() {
   var now = new Date(), h = now.getHours(), g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   var tdy = todayIso(), dl = allDeadlines();
-  var dueToday = dl.filter(function (x) { return x.iso === tdy; }), over = dl.filter(function (x) { return x.iso < tdy && x.task; });
+  var dueToday = dl.filter(function (x) { return x.iso === tdy; }), over = S.tasks.filter(function (t) { return !t.done && t.due && t.due < tdy; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; });
   var week = dl.filter(function (x) { var n = daysUntil(x.iso); return n >= 0 && n <= 14; });
-  var nextSat = SEED.sat.filter(function (s) { return daysUntil(s.reg) >= 0; })[0];
   var hero = dl.filter(function (x) { return x.iso >= tdy; })[0];
-  var ev = eventsOn(now);
-  var o = '<div class="hd"><h1>' + g + ', ' + esc(S.profile.name || 'Palash') + '</h1><span class="row"><span class="muted">' + now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</span><button class="btn ghost small" data-act="readday">&#9658; Read my day</button></span></div>';
-  if (hero) o += '<div class="hero"><div><span class="kicker">Next up</span><h2>' + esc(hero.title) + '</h2><span class="muted">' + fmt(hero.iso) + ' · ' + hero.kind + '</span></div><div class="hero-r">' + ringHtml(daysUntil(hero.iso)) + '<div class="row">' + openBtn(hero.link) + '<a class="btn ghost small" target="_blank" rel="noopener" href="' + gcal(hero.title, hero.iso, hero.kind) + '">+ Calendar</a></div></div></div>';
-  o += '<div class="statbar">' + [['Due today', dueToday.length, dueToday.length ? 'hot' : ''], ['Overdue', over.length, over.length ? 'bad' : ''], ['Next 14 days', week.length, '']].map(function (x) { return '<div class="stat ' + x[2] + '"><b data-count="' + x[1] + '">' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + (nextSat ? '<div class="stat' + (daysUntil(nextSat.reg) <= 7 ? ' hot' : '') + '"><b>' + daysUntil(nextSat.reg) + 'd</b><small>SAT sign-up ' + fmtShort(nextSat.reg) + '</small></div>' : '') + '</div>';
-  o += priorities(dl);
-  var tl = S.tasks.filter(function (t) { return !t.done && t.due && t.due <= tdy; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; });
-  o += '<div class="two"><div><h2>Do today</h2><div class="card"><form data-form="quicktask" class="row"><input type="text" name="title" placeholder="Add a task" required style="flex:1;min-width:140px"><input type="date" name="due" value="' + tdy + '"><button class="btn">Add</button></form><ul class="list">' + (tl.length ? tl.map(taskLi).join('') : '<li class="muted">Nothing due.</li>') + '</ul></div>' +
-    '<h2>Schedule</h2><div class="card"><ul class="list">' + (ev.length ? ev.map(function (e) { return '<li><span class="t"><b>' + esc(fmtTime(e.start)) + '</b> ' + esc(e.title) + '</span></li>'; }).join('') : '<li class="muted">No blocks today.</li>') + '</ul></div></div>' +
-    '<div><h2>Calendar</h2><div class="card">' + strip14(dl).replace('<h2>Next 14 days</h2><div class="card">', '<div>').replace(/<\/div><\/div>$/, '</div></div>') + calHtml() + '</div></div></div>';
+  var o = '<div class="hd"><h1>' + g + ', ' + esc(S.profile.name || 'Palash') + '</h1><span class="row"><span class="muted">' + now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }) + '</span><button class="btn ghost small" data-act="readday">&#9658; Brief me</button></span></div>';
+  o += '<form data-form="jarvis" class="askbar"><input type="text" name="q" placeholder="Ask Jarvis, or tell it what to do" autocomplete="off"><button type="button" class="btn ghost" data-act="talk" aria-label="Talk">&#127908; Talk</button><button class="btn">Go</button></form>';
+  if (hero) o += '<div class="hero"><div><span class="kicker">Next up</span><h2>' + esc(hero.title) + '</h2><span class="muted">' + fmt(hero.iso) + ' · ' + hero.kind + '</span></div><div class="hero-r">' + ringHtml(daysUntil(hero.iso)) + '<div class="row">' + openBtn(hero.link) + (hero.id && !hero.task ? sel(hero.id, null, stNow(hero.id)) : '') + '</div></div></div>';
+  o += '<div class="statbar">' + [['Due today', dueToday.length, dueToday.length ? 'hot' : ''], ['Overdue tasks', over.length, over.length ? 'bad' : ''], ['Next 14 days', week.length, '']].map(function (x) { return '<div class="stat ' + x[2] + '"><b data-count="' + x[1] + '">' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>';
+  o += '<div class="two"><div><h2>Today</h2><div class="card">' + quickForm(tdy) + agendaList(tdy) + (over.length ? '<details><summary>Overdue (' + over.length + ')</summary><ul class="list">' + over.map(taskLi).join('') + '</ul></details>' : '') + '</div></div>';
+  o += '<div><h2>Next 14 days</h2><div class="card">' + strip14(dl).replace('<h2>Next 14 days</h2><div class="card">', '<div>') + '<button class="btn ghost small" data-nav="sched">Open calendar</button></div>' + priorities(dl) + '</div></div>';
   o += '<h2>Deadlines</h2>' + colHead('Due', 'What', 'What to do next', 'Status') + deadlineRows(dl, true);
   return o;
 }
@@ -279,9 +335,25 @@ function taskLi(t) {
 
 var CST = ['Not started', 'Working', 'Submitted', 'Won / placed', 'Skipped', 'Closed'];
 var PST = ['Not started', 'Researching', 'Applying', 'Submitted', 'Accepted', 'Rejected', 'Skipped', 'Closed'];
-function sel(id, list, cur) { return '<select data-act="status" data-id="' + id + '">' + list.map(function (o) { return '<option' + (o === cur ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>'; }
-
-
+function stCls(st) {
+  return { 'Working': 'doing', 'Researching': 'doing', 'Applying': 'doing', 'Planning': 'doing', 'Submitted': 'sent', 'Accepted': 'yes', 'Won / placed': 'yes', 'Going': 'yes', 'Attended': 'yes', 'Rejected': 'no', 'Skipped': 'skip', 'Closed': 'shut' }[st] || 'new';
+}
+function stList(id) { var it = findItem(id); return it && it.list ? it.list : PST; }
+function stNow(id) { var it = findItem(id); return S.status[id] || (it && it.status) || 'Not started'; }
+function sel(id, list, cur) { return '<button type="button" class="stp stp-' + stCls(cur) + '" data-act="stmenu" data-id="' + id + '" aria-label="Status: ' + esc(cur) + '. Change">' + esc(cur) + ' <i>&#9662;</i></button>'; }
+function stChips(id, cur) { return '<div class="stchips">' + stList(id).map(function (o) { return '<button type="button" class="stp stp-' + stCls(o) + (o === cur ? ' on' : '') + '" data-act="setst" data-id="' + id + '" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>'; }
+function closeStMenu() { var m = document.getElementById('stmenu'); if (m) m.parentNode.removeChild(m); }
+function openStMenu(btn, id) {
+  closeStMenu();
+  var m = document.createElement('div'); m.id = 'stmenu'; m.innerHTML = stChips(id, stNow(id)); document.body.appendChild(m);
+  var r = btn.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth;
+  m.style.top = Math.max(8, r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px';
+  m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+}
+function setStatusUI(id, v) {
+  S.status[id] = v; save(); closeStMenu(); render();
+  var md = document.getElementById('modal'); if (md && md.style.display === 'block') showDetail(id);
+}
 function urg(iso) { if (!iso) return 'u-later'; var n = daysUntil(iso); return n < 0 ? 'u-over' : n === 0 ? 'u-today' : n <= 3 ? 'u-soon' : n <= 7 ? 'u-wk' : 'u-later'; }
 function chipTxt(iso) { if (!iso) return ''; var n = daysUntil(iso); return n < 0 ? (-n) + 'd overdue' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; }
 function dueChip(iso, text, approx, closed) {
@@ -306,7 +378,7 @@ function chipsHtml(list, cnt, cur, act) {
   return '<div class="chips"><button class="chip2' + (!cur ? ' on' : '') + '" data-act="' + act + '" data-id="">All <b>' + total + '</b></button>' + list.filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip2' + (cur === k ? ' on' : '') + '" data-act="' + act + '" data-id="' + esc(k) + '">' + esc(k) + ' <b>' + cnt[k] + '</b></button>'; }).join('') + '</div>';
 }
 function progOf(id) { var it = findItem(id), c = S.checks && S.checks[id]; if (!it || !it.todo.length || !c) return 0; var n = 0; it.todo.forEach(function (x, i) { if (c[i]) n++; }); return Math.round(100 * n / it.todo.length); }function dRow(o) {
-  return '<div class="row2 cols click ' + (o.closed ? 'dim' : (o.approx ? 'u-later' : urg(o.iso))) + '" data-act="detail" data-id="' + o.id + '" tabindex="0"><div>' + dueChip(o.iso, o.dateText, o.approx, o.closed) + '</div><div class="c-name"><b>' + esc(o.name) + '</b>' + (o.stars ? starsHtml(o.stars) : '') + '<small>' + esc(o.sub || '') + '</small>' + (o.prog ? '<div class="bar" title="' + o.prog + '% of steps done"><i style="width:' + o.prog + '%"></i></div>' : '') + '</div><div class="c-next">' + esc(o.next || '') + '</div><div class="c-st">' + (o.st || '') + '</div></div>';
+  return '<div class="row2 cols click ' + (o.id && o.id !== 'sat' && /^[cpk]\d/.test(o.id) ? 'rs-' + stCls(stNow(o.id)) + ' ' : '') + (o.closed ? 'dim' : (o.approx ? 'u-later' : urg(o.iso))) + '" data-act="detail" data-id="' + o.id + '" tabindex="0"><div>' + dueChip(o.iso, o.dateText, o.approx, o.closed) + '</div><div class="c-name"><b>' + esc(o.name) + '</b>' + (o.stars ? starsHtml(o.stars) : '') + '<small>' + esc(o.sub || '') + '</small>' + (o.prog ? '<div class="bar" title="' + o.prog + '% of steps done"><i style="width:' + o.prog + '%"></i></div>' : '') + '</div><div class="c-next">' + esc(o.next || '') + '</div><div class="c-st">' + (o.st || '') + '</div></div>';
 }
 function firstStep(t, n) { var a = sentences(t)[0] || ''; return shortTxt(a, n || 80); }
 function shortDate(t) { return String(t || '').replace(/,? 20(\d\d)/, ' \u2019$1').replace(/ to /, ' to '); }
@@ -332,7 +404,7 @@ function showDetail(id) {
     '<button class="x m-x" data-act="closedetail" title="Close">&times;</button>' +
     '<span class="kicker">' + it.kind + '</span><h2>' + esc(it.title) + '</h2>' + (it.sub ? '<p class="muted">' + esc(it.sub) + '</p>' : '') +
     '<p><b>' + esc(it.dateText || '') + '</b> ' + (it.iso && it.list && !/approx|TBA|not posted/i.test(it.dateText || '') ? leftTxt(it.iso) : '') + '</p>' +
-    (it.list ? '<p>' + sel(id, it.list, st) + '</p><p class="muted">Importance ' + starPicker(id) + '</p>' : '') +
+    (it.list ? stChips(id, st) + '<p class="muted">Importance ' + starPicker(id) + '</p>' : '') +
     (it.todo.length ? '<h3>What to do <span class="muted">' + progOf(id) + '%</span></h3><ul class="steps chk">' + it.todo.map(function (x, i) { return '<li><label><input type="checkbox" data-act="chk" data-id="' + id + '" data-i="' + i + '"' + ((S.checks[id] || [])[i] ? ' checked' : '') + '> <span>' + esc(x) + '</span></label></li>'; }).join('') + '</ul>' : '') +
     (it.facts.filter(Boolean).length ? '<h3>Good to know</h3><ul class="steps">' + it.facts.filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
     '<div class="row"><button class="btn ghost small" data-act="readitem" data-id="' + id + '">&#9658; Listen</button>' + (it.link ? openBtn(it.link, 'Open official page') : '') + '<a class="btn ghost small" target="_blank" rel="noopener" href="https://www.google.com/search?q=' + q + '">Search</a>' + (it.iso ? '<a class="btn ghost small" target="_blank" rel="noopener" href="' + gcal(it.title, it.iso, it.kind) + '">+ Calendar</a>' : '') + '<button class="btn ghost small" data-act="askabout" data-id="' + id + '">Ask assistant</button></div>' +
@@ -474,12 +546,15 @@ function vSchool() {
 }
 
 function vSat() {
-  var tests = S.sat.tests;
-  var h2 = '<div class="hd"><h1>SAT Prep</h1><span class="muted">Test dates and weekly plan</span></div>';
-  var next = SEED.sat.filter(function (s) { return daysUntil(s.reg) >= 0; })[0];
-  h2 += '<div class="grid">' + (next ? '<div class="card hot"><small>Next test: ' + fmt(next.date) + '</small><b class="big">' + daysUntil(next.reg) + ' days</b><small>to register (late fee after ' + fmt(next.late) + ')</small></div>' : '') + '</div>';
-  h2 += '<h2>Test dates</h2><div class="wrap"><table><thead><tr><th>Test day</th><th>Register by</th><th>Late deadline</th><th>Left</th></tr></thead><tbody>' + SEED.sat.map(function (s) { return '<tr><td>' + fmt(s.date) + '</td><td>' + fmt(s.reg) + '</td><td>' + fmt(s.late) + '</td><td>' + leftTxt(s.reg) + '</td></tr>'; }).join('') + '</tbody></table></div>';
-  h2 += '<h2>Weekly checklist <span class="tag ex">starter plan, edit to taste</span></h2><div class="card"><ul class="list">' + SEED.plan.map(function (p, i) { return '<li><input type="checkbox" data-act="plan" data-id="p' + i + '"' + (S.sat.plan['p' + i] ? ' checked' : '') + '><span class="t">' + esc(p) + '</span></li>'; }).join('') + '</ul><button class="btn ghost small" data-act="resetplan">Reset checklist for a new week</button></div>';
+  var next = satNext(), scores = S.sat.scores || {};
+  var h2 = '<div class="hd"><h1>SAT</h1><label class="muted"><input type="checkbox" data-act="satoff"' + (S.sat.off ? ' checked' : '') + '> I am done with the SAT (stop reminding me)</label></div>';
+  if (!S.sat.off && next) h2 += '<div class="grid"><div class="card"><small>If you retake: ' + fmt(next.date) + '</small><b class="big">' + daysUntil(next.reg) + ' days</b><small>left to register (late fee after ' + fmt(next.late) + ')</small></div></div>';
+  h2 += '<h2>Test dates and scores</h2><div class="card"><ul class="list">' + SEED.sat.map(function (s) {
+    var took = satTook(s);
+    return '<li><span class="t"><b>' + fmt(s.date) + '</b> ' + (took ? '<span class="stp stp-yes">Taken</span>' : '<span class="muted">register by ' + fmtShort(s.reg) + '</span>') + '</span>' +
+      (took ? '<input type="number" class="score" min="400" max="1600" step="10" placeholder="Score" data-act="satscore" data-id="' + s.date + '" value="' + esc(scores[s.date] || '') + '">' : (daysUntil(s.date) <= 0 ? '<button class="btn ghost small" data-act="sattook" data-id="' + s.date + '">I took it</button>' : '')) + '</li>';
+  }).join('') + '</ul></div>';
+  if (!S.sat.off) h2 += '<h2>Weekly checklist</h2><div class="card"><ul class="list">' + SEED.plan.map(function (p, i) { return '<li><input type="checkbox" data-act="plan" data-id="p' + i + '"' + (S.sat.plan['p' + i] ? ' checked' : '') + '><span class="t">' + esc(p) + '</span></li>'; }).join('') + '</ul><button class="btn ghost small" data-act="resetplan">Reset for a new week</button></div>';
   return h2;
 }
 
@@ -500,7 +575,7 @@ function planWeek() {
     if (x.task) want.push({ title: 'Work on: ' + shortTxt(x.title, 40), due: x.iso, min: 45, n: 1, rank: n - 2, cat: 'school', why: 'Task due ' + fmt(x.iso) });
     else if (x.view === 'comps' || x.view === 'progs') { var st = starsOf(x.id); want.push({ title: 'Work on ' + shortTxt(x.title, 34), due: x.iso, min: 60, n: st >= 4 ? 2 : 1, rank: n - st * 2, cat: 'sci', why: st + ' stars, due ' + fmt(x.iso) }); }
   });
-  var nextSat = SEED.sat.filter(function (t) { return daysUntil(t.date) > 0 && daysUntil(t.date) < 120; })[0];
+  var nextSat = SEED.sat.filter(function (t) { return !satSkip(t) && daysUntil(t.date) > 0 && daysUntil(t.date) < 120; })[0];
   if (nextSat && !eventsOn(new Date()).concat([1, 2, 3, 4, 5, 6].map(function (i) { var d = new Date(); d.setDate(d.getDate() + i); return eventsOn(d); }).reduce(function (a, b) { return a.concat(b); }, [])).some(function (e) { return e.cat === 'sat'; })) want.push({ title: 'SAT practice', due: isoOf(new Date(Date.now() + 6 * 864e5)), min: 60, n: 3, rank: 5, cat: 'sat', why: 'Test ' + fmt(nextSat.date) });
   want.sort(function (a, b) { return a.rank - b.rank; });
   var perDay = {};
@@ -527,12 +602,12 @@ function planPanel() {
 }
 function vSched() {
   var now = new Date(), ti = dowIdx(now);
-  var h2 = '<div class="hd"><h1>Schedule</h1></div>';
-  h2 += '<div class="card" style="margin-top:12px"><form data-form="event" class="row"><input type="text" name="title" placeholder="Block or event" required style="flex:1;min-width:150px"><input type="time" name="start" value="16:00" required><input type="time" name="end" value="17:00" required><select name="cat"><option value="sat">SAT</option><option value="sci">Science</option><option value="school">School</option><option value="life">Life</option></select><select name="repeat"><option value="weekly">Every week on...</option><option value="once">One date</option></select><select name="dow">' + DOW.map(function (d, i) { return '<option value="' + i + '"' + (i === ti ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select><input type="date" name="date" value="' + (CAL.sel || todayIso()) + '"><button class="btn">Add</button></form><small class="muted">For "Every week" pick the weekday. For "One date" the date is used.</small></div>';
-  h2 += planPanel();
-  h2 += '<h2>Calendar</h2><div class="card">' + calHtml() + '</div>';
-  var wk = allDeadlines().filter(function (x) { var n = daysUntil(x.iso); return n >= 0 && n <= 7; });
-  h2 += '<h2>Deadlines in the next 7 days</h2><div class="card"><ul class="list">' + (wk.length ? wk.map(function (x) { return '<li><span class="t">' + esc(x.title) + ' <span class="tag">' + x.kind + '</span></span>' + leftTxt(x.iso) + '</li>'; }).join('') : '<li class="muted">None.</li>') + '</ul></div>';
+  var notif = ('Notification' in window) && Notification.permission !== 'granted';
+  var h2 = '<div class="hd"><h1>Calendar</h1><div class="row">' + (notif ? '<button class="btn ghost small" data-act="notify">&#128276; Turn on notifications</button>' : '') + '<button class="btn small" data-act="planrun">Plan my week</button></div></div>';
+  h2 += '<p class="legend"><i class="ag-event"></i>Block <i class="ag-rem"></i>Reminder <i class="ag-task"></i>Task <i class="ag-due"></i>Deadline</p>';
+  if (PLAN.items.length || PLAN.msg) h2 += planPanel();
+  h2 += calHtml();
+  h2 += '<details><summary>Repeat a block every week</summary><form data-form="event" class="row"><input type="text" name="title" placeholder="Block name" required style="flex:1;min-width:150px"><input type="time" name="start" value="16:00" required><input type="time" name="end" value="17:00" required><select name="cat"><option value="sat">SAT</option><option value="sci">Science</option><option value="school">School</option><option value="life" selected>Life</option></select><select name="repeat"><option value="weekly">Every week</option><option value="once">One date</option></select><select name="dow">' + DOW.map(function (d, i) { return '<option value="' + i + '"' + (i === ti ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select><input type="date" name="date" value="' + (CAL.sel || todayIso()) + '"><button class="btn">Add</button></form></details>';
   return h2;
 }
 
@@ -541,7 +616,8 @@ function vConnect() {
   var h2 = '<div class="hd"><h1>Connect</h1></div>';
 
   var ac = window.AI ? AI.cfg() : {};
-  h2 += '<div class="two"><div><h2>Assistant</h2><div class="card"><p>Turn on the web-searching assistant with your Anthropic API key. It is stored only in this browser and is never synced.</p><form data-form="ai" style="display:grid;gap:8px"><input type="password" name="key" placeholder="sk-ant-..." value="' + esc(ac.key || '') + '" autocomplete="off"><input type="text" name="model" placeholder="Model" value="' + esc(ac.model || '') + '"><label><input type="checkbox" name="web"' + (ac.web !== false ? ' checked' : '') + '> Allow web search</label><div class="row"><button class="btn">Save</button><button type="button" class="btn ghost" data-act="clearai">Remove key</button></div></form></div></div></div>';
+  var names = { 'claude-sonnet-5-5': 'Sonnet 5.5 (recommended)', 'claude-haiku-5-5': 'Haiku 5.5 (much cheaper)', 'claude-opus-5-5': 'Opus 5.5 (smartest, costs most)' };
+  h2 += '<h2>Jarvis</h2><div class="card"><p><b>' + (ac.key ? 'Full AI is on.' : 'Basic mode now.') + '</b> For real conversation and live web search, paste an Anthropic API key from console.anthropic.com. You must be 18 to open that account, so a parent has to make it. Use is paid, so set a spending limit there. The key stays in this browser and is never synced. While Full AI is on, what you ask, your dashboard summary and your About me notes go to Anthropic.</p><form data-form="ai" style="display:grid;gap:8px"><input type="password" name="key" placeholder="sk-ant-..." value="' + esc(ac.key || '') + '" autocomplete="off"><select name="model">' + (window.AI ? AI.models : []).map(function (m) { return '<option value="' + m + '"' + (ac.model === m ? ' selected' : '') + '>' + names[m] + '</option>'; }).join('') + '</select><label><input type="checkbox" name="web"' + (ac.web !== false ? ' checked' : '') + '> Allow web search</label><div class="row"><button class="btn">Save</button><button type="button" class="btn ghost" data-act="clearai">Remove key</button></div></form></div>';
   h2 += '<h2>Colors</h2><div class="card"><div class="pal">' + PALS.map(function (x) { var on = (lsGet('pd_pal') || 'apple') === x[0]; return '<button data-act="pal" data-id="' + x[0] + '" class="' + (on ? 'on' : '') + '"><i style="background:linear-gradient(90deg,' + x[3] + ' 55%,' + x[2] + ' 55%)"></i>' + x[1] + '</button>'; }).join('') + '</div></div>';
   h2 += '<div class="two"><div><h2>Account and sync</h2><div class="card"><p>' + (cloudOn() ? (s ? 'Signed in as <b>' + esc(s.email) + '</b>. <span class="sync" id="syncmsg">' + esc(syncMsg) + '</span>' : 'Cloud sync is configured. Sign out and back in to link your account.') : 'Right now your data lives only in this browser. Add your Supabase URL and key below to sync across phone and laptop with a real login.') + '</p>' +
     '<div class="row">' + (s ? '<button class="btn" data-act="syncnow">Sync now</button><button class="btn ghost" data-act="signout">Sign out</button>' : '') + (S.profile.pinHash && !cloudOn() ? (bioOn() ? '<button class="btn ghost" data-act="biooff">Turn off Touch ID</button>' : '<button class="btn ghost" data-act="bioon">Turn on Touch ID</button>') : '') + '</div></div>' +
@@ -627,14 +703,14 @@ t = t.replace(/^\s*[-\u2022*]\s+/gm, '').replace(/\n+/g, '. ');
   t = t.replace(/\b[A-Za-z][A-Za-z0-9]*\b/g, function (w) { return Object.prototype.hasOwnProperty.call(SAY, w) ? SAY[w] : w; });
   return t.replace(/\s+/g, ' ').trim();
 }
-function ttsCfg() { var c = {}; try { c = JSON.parse(lsGet(TTSKEY) || '{}'); } catch (e) {} if (!c.rate) c.rate = 1.05; return c; }
+function ttsCfg() { var c = {}; try { c = JSON.parse(lsGet(TTSKEY) || '{}'); } catch (e) {} if (!c.rate) c.rate = 1.0; return c; }
 function ttsVoices() { return ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); }) : []; }
 function pickVoice() {
   var c = ttsCfg(), vs = ttsVoices(); if (!vs.length) return null;
   if (c.voice) { var m = vs.filter(function (v) { return v.name === c.voice; })[0]; if (m) return m; }
-  var rank = [/natural|neural|online/i, /premium|enhanced|siri/i, /google us english|samantha|ava|allison|zoe|aria|jenny|guy|aaron|nicky/i];
-  for (var i = 0; i < rank.length; i++) { var f = vs.filter(function (v) { return rank[i].test(v.name) && /en[-_]US/i.test(v.lang); })[0]; if (f) return f; }
-  return vs.filter(function (v) { return /en[-_]US/i.test(v.lang); })[0] || vs[0];
+  var rank = [[/(ryan|thomas).*(natural|online|neural)/i], [/google uk english male/i], [/\bdaniel\b|\barthur\b|\boliver\b/i], [/microsoft george/i], [/natural|neural|online/i, /en[-_]GB/i], [/natural|neural|online/i, /en[-_]US/i], [/premium|enhanced|siri|google us english|samantha/i]];
+  for (var i = 0; i < rank.length; i++) { var f = vs.filter(function (v) { return rank[i][0].test(v.name) && (!rank[i][1] || rank[i][1].test(v.lang)); })[0]; if (f) return f; }
+  return vs.filter(function (v) { return /en[-_]GB/i.test(v.lang); })[0] || vs[0];
 }
 var ttsAudio = null, ttsDone = null;
 function ttsStop() { ttsId++; ttsOn = false; ttsDone = null; try { speechSynthesis.cancel(); } catch (e) {} if (ttsAudio) { try { ttsAudio.pause(); } catch (e) {} ttsAudio = null; } }
@@ -654,7 +730,7 @@ function browserSay(parts, my, done) {
   })(0);
 }
 function cloudSay(parts, my, c, done) {
-  function get(i) { return fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.oai }, body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: c.oaiVoice || 'nova', input: parts[i], instructions: 'Speak naturally and warmly, like a calm helpful friend. Keep a smooth, even pace and normal intonation.', response_format: 'mp3' }) }).then(function (r) { if (!r.ok) throw new Error('voice ' + r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }); }
+  function get(i) { return fetch('https://api.openai.com/v1/audio/speech', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.oai }, body: JSON.stringify({ model: 'gpt-4o-mini-tts', voice: c.oaiVoice || 'fable', input: parts[i], instructions: 'Speak as a calm, polished British butler: warm, precise, lightly dry. Natural pace and intonation.', response_format: 'mp3' }) }).then(function (r) { if (!r.ok) throw new Error('voice ' + r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }); }
   function play(i, pr) {
     if (my !== ttsId) return;
     if (i >= parts.length) { ttsOn = false; if (done) done(); return; }
@@ -733,7 +809,7 @@ function render() {
   var viewChanged = view !== lastView; lastView = view;
   if (S && S.events) S.events = S.events.filter(function (e) { return !e.example; });
   var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'confs' ? vConfs() : view === 'essays' ? vEssays() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
-  app.innerHTML = '<div class="shell"><nav class="side"><div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37e"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M244.4 143.5 A130.6 130.6 0 0 0 244.4 404.6 Z" fill="#eef2f5"/><path d="M268.2 107.8 A130.6 130.6 0 0 1 268.2 369.2 Z" fill="url(#sg)"/></svg><span>Sol</span></div>' + NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (view === n[0] ? 'on' : '') + '">' + n[1] + '</button>'; }).join('') + '<div class="grow"></div><button data-act="ask" class="ask">Ask <kbd>Ctrl K</kbd></button></nav><main' + (viewChanged ? ' class="enter"' : '') + '>' + body + '</main></div>';
+  app.innerHTML = '<div class="shell"><nav class="side"><div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37e"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M244.4 143.5 A130.6 130.6 0 0 0 244.4 404.6 Z" fill="#eef2f5"/><path d="M268.2 107.8 A130.6 130.6 0 0 1 268.2 369.2 Z" fill="url(#sg)"/></svg><span>Sol</span></div>' + NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (view === n[0] ? 'on' : '') + '">' + n[1] + '</button>'; }).join('') + '<div class="grow"></div><button data-act="ask" class="ask">Jarvis <kbd>Ctrl K</kbd></button></nav><main' + (viewChanged ? ' class="enter"' : '') + '>' + body + '</main></div>';
   if (viewChanged) countUp();
   if (window.AI) AI.draw();
 }
@@ -801,26 +877,65 @@ setInterval(autoPull, 15000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) autoPull(); });
 window.addEventListener('focus', autoPull);
 /* ---------- reminders ---------- */
-var fired = {}, remTimer = null;
-function startReminders() {
-  clearInterval(remTimer);
-  remTimer = setInterval(function () {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    var now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), tdy = todayIso();
-    eventsOn(now).forEach(function (e) {
-      var st = e.start.split(':'), m = (+st[0]) * 60 + (+st[1]) - (now.getHours() * 60 + now.getMinutes());
-      var k = tdy + e.id; if (m >= 0 && m <= 10 && !fired[k]) { fired[k] = 1; new Notification(e.title, { body: 'Starts at ' + fmtTime(e.start) }); }
-    });
-    if (hm === '07:30' && !fired[tdy + 'sum']) { fired[tdy + 'sum'] = 1; var n = allDeadlines().filter(function (x) { return x.iso <= tdy; }).length; if (n) new Notification('Today', { body: n + ' item(s) due today or overdue' }); }
-  }, 30000);
+var FIREKEY = 'pd_fired_v1', remTimer = null;
+function firedMap() { try { return JSON.parse(lsGet(FIREKEY) || '{}'); } catch (e) { return {}; } }
+function markFired(k) { var m = firedMap(), old = isoOf(new Date(Date.now() - 7 * 864e5)); for (var x in m) if (m[x] < old) delete m[x]; m[k] = todayIso(); lsSet(FIREKEY, JSON.stringify(m)); }
+function askNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
+function toast(title, body, taskId) {
+  var box = document.getElementById('toasts'); if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'alert');
+  t.innerHTML = '<div><b>' + esc(title) + '</b><small>' + esc(body) + '</small></div>' + (taskId ? '<button class="btn small" data-act="remdone" data-id="' + taskId + '">Done</button><button class="btn ghost small" data-act="snooze" data-id="' + taskId + '">Snooze 10 min</button>' : '') + '<button class="x" data-act="toastx" aria-label="Dismiss">&times;</button>';
+  box.appendChild(t);
+}
+function alertUser(title, body, taskId) {
+  toast(title, body, taskId);
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: body }); } catch (e) {}
+  try { var C = window.AudioContext || window.webkitAudioContext; if (C) { var c = new C(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 660; g.gain.value = 0.06; o.start(); o.stop(c.currentTime + 0.25); } } catch (e) {}
+}
+function checkReminders() {
+  if (!S) return;
+  var now = new Date(), tdy = todayIso(), mins = now.getHours() * 60 + now.getMinutes(), f = firedMap(), since = isoOf(new Date(Date.now() - 2 * 864e5));
+  S.tasks.forEach(function (t) {
+    if (t.done || !t.time || !t.due || t.due < since || t.due > tdy) return;
+    if (t.due === tdy && hmin(t.time) > mins) return;
+    var k = t.id + '@' + t.due + t.time; if (f[k]) return;
+    markFired(k); alertUser(t.title, (t.due === tdy ? 'Reminder for ' : 'Missed on ' + fmtShort(t.due) + ' at ') + fmtTime(t.time), t.id);
+  });
+  eventsOn(now).forEach(function (e) {
+    var m = hmin(e.start) - mins, k = e.id + '@' + tdy;
+    if (m >= 0 && m <= 10 && !f[k]) { markFired(k); alertUser(e.title, 'Starts at ' + fmtTime(e.start)); }
+  });
+  var due = allDeadlines().filter(function (x) { return x.iso === tdy && !x.task; });
+  if (due.length && mins >= 450 && !f['sum' + tdy]) { markFired('sum' + tdy); alertUser(due.length + (due.length === 1 ? ' deadline today' : ' deadlines today'), due.slice(0, 3).map(function (x) { return shortTxt(x.title, 30); }).join(', ')); }
+}
+function startReminders() { clearInterval(remTimer); remTimer = setInterval(checkReminders, 20000); setTimeout(checkReminders, 1500); }
+/* a small calendar file with an alarm, so the phone rings even with this page closed */
+function reminderIcs(t) {
+  var stamp = t.due.replace(/-/g, '') + 'T' + t.time.replace(':', '') + '00';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sol//Reminder//EN', 'BEGIN:VEVENT', 'UID:' + t.id + '@sol', 'DTSTAMP:' + stamp, 'DTSTART:' + stamp, 'DURATION:PT15M', 'SUMMARY:' + String(t.title).replace(/([\\,;])/g, '\\$1').replace(/\n/g, ' '), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
 
 /* ---------- events ---------- */
+window.addEventListener('scroll', closeStMenu, true);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeStMenu(); });
 document.addEventListener('click', function (e) {
+  if (!e.target.closest('#stmenu,[data-act]')) closeStMenu();
   var nav = e.target.closest('[data-nav]'); if (nav) { go(nav.getAttribute('data-nav')); return; }
   var b = e.target.closest('[data-act]'); if (!b) return;
   var a = b.getAttribute('data-act'), id = b.getAttribute('data-id');
-  if (a === 'essaynew') { var nl = essays(), nid = uid('es'); nl.unshift({ id: nid, title: 'New essay', group: '', prompt: '', note: '', text: '' }); essaysSave(nl); ESS.q = ''; ESS.open[nid] = true; render(); }
+  if (a !== 'stmenu' && !b.closest('#stmenu')) closeStMenu();
+  if (a === 'stmenu') { openStMenu(b, id); }
+  else if (a === 'setst') { setStatusUI(id, b.getAttribute('data-v')); }
+  else if (a === 'calmode') { CAL.mode = id; CAL.off = 0; render(); }
+  else if (a === 'talk') { if (window.AI) AI.talk(); }
+  else if (a === 'sattook') { S.sat.took = S.sat.took || {}; S.sat.took[id] = true; save(); render(); }
+  else if (a === 'remdone' || a === 'snooze' || a === 'toastx') {
+    if (a === 'remdone') { S.tasks.forEach(function (x) { if (x.id === id) x.done = true; }); save(); render(); }
+    if (a === 'snooze') { var later = new Date(Date.now() + 10 * 60000); S.tasks.forEach(function (x) { if (x.id === id) { x.due = isoOf(later); x.time = pad(later.getHours()) + ':' + pad(later.getMinutes()); } }); save(); render(); }
+    var tb = b.closest('.toast'); if (tb) tb.parentNode.removeChild(tb);
+  }
+  else if (a === 'remics') { var rt0 = S.tasks.filter(function (x) { return x.id === id; })[0]; if (rt0 && rt0.time && rt0.due) download('reminder.ics', reminderIcs(rt0), 'text/calendar'); }
+  else if (a === 'essaynew') { var nl = essays(), nid = uid('es'); nl.unshift({ id: nid, title: 'New essay', group: '', prompt: '', note: '', text: '' }); essaysSave(nl); ESS.q = ''; ESS.open[nid] = true; render(); }
   else if (a === 'essaydel') { if (confirm('Delete this essay from this device? This cannot be undone.')) { essaysSave(essays().filter(function (x) { return x.id !== id; })); render(); } }
   else if (a === 'essaycopy') { var ec = essays().filter(function (x) { return x.id === id; })[0]; if (ec && navigator.clipboard) navigator.clipboard.writeText(ec.text).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Copy failed'; }); }
   else if (a === 'essayexport') { download('essays-backup.json', JSON.stringify(essays(), null, 2), 'application/json'); }
@@ -845,11 +960,11 @@ document.addEventListener('click', function (e) {
   else if (a === 'readday') { say(dayBrief()); }
   else if (a === 'readitem') { say(itemSpeech(id)); }
   else if (a === 'ttsstop') { ttsStop(); }
-  else if (a === 'ttstest') { ttsStop(); say('Good evening. Your S A T registration closes November 20th at 11:59 P M Pacific time. Xylem is due at 1 P M.'); }
+  else if (a === 'ttstest') { ttsStop(); say('Good evening. I can brief you on your day, set reminders, and keep an eye on your deadlines.'); }
   else if (a === 'calprev') { CAL.off--; render(); }
   else if (a === 'calnext') { CAL.off++; render(); }
   else if (a === 'caltoday') { CAL.off = 0; CAL.sel = todayIso(); render(); }
-  else if (a === 'calday') { CAL.sel = id; render(); }
+  else if (a === 'calday') { CAL.sel = id; CAL.msg = ''; if (view === 'today') { CAL.mode = 'week'; var d0 = new Date(); d0.setDate(d0.getDate() - dowIdx(d0)); CAL.off = Math.floor(Math.round((parseIso(id) - parseIso(isoOf(d0))) / 864e5) / 7); go('sched'); } else render(); }
   else if (a === 'delsat') { S.sat.tests = S.sat.tests.filter(function (t) { return t.id !== id; }); save(); render(); }
   else if (a === 'clearexamples') { S.events = S.events.filter(function (t) { return !t.example; }); save(); render(); }
   else if (a === 'resetplan') { S.sat.plan = {}; save(); render(); }
@@ -877,6 +992,8 @@ document.addEventListener('change', function (e) {
   if (t.id === 'icsfile' && t.files[0]) { var r = new FileReader(); r.onload = function () { var n = importIcs(String(r.result)); save(); alert('Imported ' + n + ' item(s).'); go('school'); }; r.readAsText(t.files[0]); return; }
   if (t.id === 'jsonfile' && t.files[0]) { var r2 = new FileReader(); r2.onload = function () { try { var p = JSON.parse(String(r2.result)); if (p && p.tasks) { S = p; if (!S.profile) S.profile = { name: 'Palash', pinHash: '' }; save(); alert('Data imported.'); render(); } else alert('That file does not look like a dashboard export.'); } catch (x) { alert('Could not read that file.'); } }; r2.readAsText(t.files[0]); return; }
   if (!a) return;
+  if (a === 'satoff') { S.sat.off = t.checked; save(); render(); return; }
+  if (a === 'satscore') { S.sat.scores = S.sat.scores || {}; S.sat.scores[id] = t.value; save(); return; }
   if (a === 'toggletask') { S.tasks.forEach(function (x) { if (x.id === id) x.done = t.checked; }); save(); render(); }
   else if (a === 'status') { S.status[id] = t.value; save(); render(); }
   else if (a === 'note') { S.notes[id] = t.value; save(); }
@@ -902,10 +1019,12 @@ document.addEventListener('input', function (e) {
 document.addEventListener('submit', function (e) {
   var f = e.target, k = f.getAttribute('data-form'); if (!k) return; e.preventDefault();
   var v = {}; new FormData(f).forEach(function (val, key) { v[key] = val; });
-  if (k === 'quicktask' || k === 'task') { S.tasks.push({ id: uid('t'), title: v.title.trim(), due: v.due || '', course: v.course || '', type: v.type || 'Task', done: false }); save(); render(); }
+  if (k === 'quick') { var qa = quickAdd(v.title, f.getAttribute('data-day')); CAL.msg = qa ? qa.text : 'Add a few words about what it is.'; render(); }
+  else if (k === 'jarvis') { if (window.AI && String(v.q || '').trim()) { f.reset(); AI.open(v.q); } }
+  else if (k === 'quicktask' || k === 'task') { S.tasks.push({ id: uid('t'), title: v.title.trim(), due: v.due || '', course: v.course || '', type: v.type || 'Task', done: false }); save(); render(); }
   else if (k === 'event') { var ev = { id: uid('e'), title: v.title.trim(), start: v.start, end: v.end, cat: v.cat }; if (v.repeat === 'once') ev.date = v.date; else ev.days = [+v.dow]; S.events.push(ev); save(); render(); }
   else if (k === 'sat') { var e1 = +v.ebrw || 0, m1 = +v.math || 0; if (!e1 || !m1) return; S.sat.tests.push({ id: uid('s'), label: v.label, ebrw: e1, math: m1, total: e1 + m1, note: v.note || '' }); save(); render(); }
-  else if (k === 'ai') { AI.saveCfg({ key: (v.key || '').trim(), model: (v.model || '').trim() || 'claude-sonnet-5-5', web: !!f.querySelector('[name=web]').checked }); alert('Assistant saved.'); render(); }
+  else if (k === 'ai') { AI.saveCfg({ key: (v.key || '').trim(), model: v.model, web: !!f.querySelector('[name=web]').checked }); alert('Assistant saved.'); render(); }
   else if (k === 'fb') { lsSet(CFGKEY, JSON.stringify({ url: v.url.trim(), key: v.key.trim() })); alert('Saved. Sign out and sign in to link your account.'); render(); }
   else if (k === 'profile') { lsSet('pd_profile_v1', String(v.txt || '').slice(0, 8000)); render(); }
   else if (k === 'clsparse') { clsStart(v.txt); render(); }
@@ -975,7 +1094,7 @@ function findByName(q) {
 function statusFor(id, want) {
   var it = findItem(id); if (!it) return null;
   if (it.task) return null;
-  var list = it.list, map = { submitted: ['Submitted'], working: ['Working', 'Applying'], researching: ['Researching', 'Working'], skipped: ['Skipped'], accepted: ['Accepted', 'Won / placed'], won: ['Won / placed', 'Accepted'], rejected: ['Rejected'], closed: ['Closed'] };
+  var list = it.list, map = { submitted: ['Submitted'], working: ['Working', 'Applying', 'Planning'], going: ['Going'], researching: ['Researching', 'Working'], skipped: ['Skipped'], accepted: ['Accepted', 'Won / placed'], won: ['Won / placed', 'Accepted'], rejected: ['Rejected'], closed: ['Closed'] };
   var c = map[want] || []; for (var i = 0; i < c.length; i++) if (list.indexOf(c[i]) >= 0) return c[i];
   return null;
 }
@@ -1008,10 +1127,21 @@ window.PD = {
   fmtTime: fmtTime,
   stopSay: function () { ttsStop(); },
   speakable: function (t) { return speakable(t); },
-  addTask: function (title, due) { S.tasks.push({ id: uid('t'), title: String(title).slice(0, 200), due: due || '', course: '', type: 'Task', done: false }); save(); render(); },
+  addTask: function (title, due, time) { var nt = { id: uid('t'), title: String(title).slice(0, 200), due: due || (time ? todayIso() : ''), course: '', type: time ? 'Reminder' : 'Task', done: false }; if (time) { nt.time = pad(+time.split(':')[0]) + ':' + time.split(':')[1]; askNotify(); } S.tasks.push(nt); save(); render(); },
+  quickAdd: function (text, day) { return quickAdd(text, day); },
+  brief: function () { return dayBrief(); },
+  names: function () { var seen = {}; SEED.competitions.concat(SEED.programs, confList()).forEach(function (x) { String(x.name).toLowerCase().split(/[^a-z]+/).forEach(function (w) { if (w.length > 4) seen[w] = 1; }); }); return Object.keys(seen); },
+  satTaken: function (score) { var past = SEED.sat.filter(function (s) { return daysUntil(s.date) <= 0; }).pop(); if (!past) return false; S.sat.took = S.sat.took || {}; S.sat.took[past.date] = true; if (score) { S.sat.scores = S.sat.scores || {}; S.sat.scores[past.date] = String(score); } save(); render(); return true; },
+  byStatus: function (word) { return SEED.competitions.concat(SEED.programs, confList()).filter(function (x) { return stNow(x.id).toLowerCase().indexOf(String(word).toLowerCase()) === 0; }).map(function (x) { return x.name; }); },
+  remove: function (words) {
+    var qs = String(words || '').toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; }); if (!qs.length) return null;
+    var hit = S.tasks.concat(S.events).filter(function (x) { var t = String(x.title).toLowerCase(); return qs.every(function (w) { return t.indexOf(w) >= 0; }); });
+    if (hit.length !== 1) return null;
+    S.tasks = S.tasks.filter(function (x) { return x !== hit[0]; }); S.events = S.events.filter(function (x) { return x !== hit[0]; }); save(); render(); return hit[0].title;
+  },
   setStatus: function (id, st) {
     var known = SEED.competitions.concat(SEED.programs, SEED.extra, confList()).some(function (x) { return x.id === id; });
-    if (!known) return false; S.status[id] = st; save(); render(); return true;
+    if (!known) return false; var okSt = stList(id).filter(function (o) { return o.toLowerCase() === String(st).toLowerCase(); })[0]; if (!okSt) return false; S.status[id] = okSt; save(); render(); return true;
   },
   snapshot: function () {
     var tdy = todayIso(), now = new Date();
