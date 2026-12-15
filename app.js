@@ -458,8 +458,10 @@ function setStatusUI(id, v) {
 }
 function urg(iso) { if (!iso) return 'u-later'; var n = daysUntil(iso); return n < 0 ? 'u-over' : n === 0 ? 'u-today' : n <= 3 ? 'u-soon' : n <= 7 ? 'u-wk' : 'u-later'; }
 function chipTxt(iso) { if (!iso) return ''; var n = daysUntil(iso); return n < 0 ? (-n) + 'd overdue' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : 'in ' + n + ' days'; }
-function dueChip(iso, text, approx, closed) {
+function doneWord(id) { if (!id || id === 'sat' || !/^[cpk]\d/.test(id)) return ''; var st = stNow(id); return ['Submitted', 'Won / placed', 'Accepted', 'Rejected', 'Going', 'Attended', 'Skipped'].indexOf(st) >= 0 ? st : ''; }
+function dueChip(iso, text, approx, closed, done) {
   if (closed) return '<span class="chip"><b>Closed</b>' + esc(iso ? fmtShort(iso) : '') + '</span>';
+  if (done) return '<span class="chip"><b>' + esc(iso ? fmtShort(iso) : text || 'TBD') + '</b>' + esc(done.toLowerCase()) + '</span>';
   if (!iso) return '<span class="chip"><b>' + esc(text || 'TBD') + '</b>date to confirm</span>';
   return '<span class="chip"><b>' + (approx ? '~' : '') + esc(fmtShort(iso)) + '</b>' + (approx ? 'approx' : esc(chipTxt(iso))) + '</span>';
 }
@@ -480,7 +482,7 @@ function chipsHtml(list, cnt, cur, act) {
   return '<div class="chips"><button class="chip2' + (!cur ? ' on' : '') + '" data-act="' + act + '" data-id="">All <b>' + total + '</b></button>' + list.filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip2' + (cur === k ? ' on' : '') + '" data-act="' + act + '" data-id="' + esc(k) + '">' + esc(k) + ' <b>' + cnt[k] + '</b></button>'; }).join('') + '</div>';
 }
 function progOf(id) { var it = findItem(id), c = S.checks && S.checks[id]; if (!it || !it.todo.length || !c) return 0; var n = 0; it.todo.forEach(function (x, i) { if (c[i]) n++; }); return Math.round(100 * n / it.todo.length); }function dRow(o) {
-  return '<div class="row2 cols click ' + (o.id && o.id !== 'sat' && /^[cpk]\d/.test(o.id) ? 'rs-' + stCls(stNow(o.id)) + ' ' : '') + (o.closed ? 'dim' : (o.approx ? 'u-later' : urg(o.iso))) + '" data-act="detail" data-id="' + o.id + '" tabindex="0"><div>' + dueChip(o.iso, o.dateText, o.approx, o.closed) + '</div><div class="c-name"><b>' + esc(o.name) + '</b>' + (o.stars ? starsHtml(o.stars) : '') + '<small>' + esc(o.sub || '') + '</small>' + (o.prog ? '<div class="bar" title="' + o.prog + '% of steps done"><i style="width:' + o.prog + '%"></i></div>' : '') + '</div><div class="c-next">' + esc(o.next || '') + '</div><div class="c-st">' + (o.st || '') + '</div></div>';
+  return '<div class="row2 cols click ' + (o.id && o.id !== 'sat' && /^[cpk]\d/.test(o.id) ? 'rs-' + stCls(stNow(o.id)) + ' ' : '') + (o.closed ? 'dim' : (o.approx || doneWord(o.id) ? 'u-later' : urg(o.iso))) + '" data-act="detail" data-id="' + o.id + '" tabindex="0"><div>' + dueChip(o.iso, o.dateText, o.approx, o.closed, doneWord(o.id)) + '</div><div class="c-name"><b>' + esc(o.name) + '</b>' + (o.stars ? starsHtml(o.stars) : '') + '<small>' + esc(o.sub || '') + '</small>' + (o.prog ? '<div class="bar" title="' + o.prog + '% of steps done"><i style="width:' + o.prog + '%"></i></div>' : '') + '</div><div class="c-next">' + esc(doneWord(o.id) === 'Submitted' ? 'Wait for results.' : o.next || '') + '</div><div class="c-st">' + (o.st || '') + '</div></div>';
 }
 function firstStep(t, n) { var a = sentences(t)[0] || ''; return shortTxt(a, n || 80); }
 function shortDate(t) { return String(t || '').replace(/,? 20(\d\d)/, ' \u2019$1').replace(/ to /, ' to '); }
@@ -505,7 +507,7 @@ function showDetail(id) {
   m.innerHTML = '<div class="m-bg" data-act="closedetail"></div><div class="m-box" role="dialog" aria-label="' + esc(it.title) + '">' +
     '<button class="x m-x" data-act="closedetail" title="Close">&times;</button>' +
     '<span class="kicker">' + it.kind + '</span><h2>' + esc(it.title) + '</h2>' + (it.sub ? '<p class="muted">' + esc(it.sub) + '</p>' : '') +
-    '<p><b>' + esc(it.dateText || '') + '</b> ' + (it.iso && it.list && !/approx|TBA|not posted/i.test(it.dateText || '') ? leftTxt(it.iso) : '') + '</p>' +
+    '<p><b>' + esc(it.dateText || '') + '</b> ' + (it.iso && it.list && !doneWord(id) && !/approx|TBA|not posted/i.test(it.dateText || '') ? leftTxt(it.iso) : '') + '</p>' +
     (it.list ? stChips(id, st) + '<p class="muted">Importance ' + starPicker(id) + '</p>' : '') +
     (it.todo.length ? '<h3>What to do <span class="muted">' + progOf(id) + '%</span></h3><ul class="steps chk">' + it.todo.map(function (x, i) { return '<li><label><input type="checkbox" data-act="chk" data-id="' + id + '" data-i="' + i + '"' + ((S.checks[id] || [])[i] ? ' checked' : '') + '> <span>' + esc(x) + '</span></label></li>'; }).join('') + '</ul>' : '') +
     (it.facts.filter(Boolean).length ? '<h3>Good to know</h3><ul class="steps">' + it.facts.filter(Boolean).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
@@ -896,7 +898,7 @@ function strip14(dl) {
   return o + '</div></div>';
 }
 function priorities(dl) {
-  var c = dl.filter(function (x) { return x.id && (x.view === 'comps' || x.view === 'progs') && daysUntil(x.iso) >= 0 && daysUntil(x.iso) <= 75; });
+  var c = dl.filter(function (x) { return x.id && !doneWord(x.id) && (x.view === 'comps' || x.view === 'progs') && daysUntil(x.iso) >= 0 && daysUntil(x.iso) <= 75; });
   c.sort(function (a, b) { return (starsOf(b.id) * 14 - daysUntil(b.iso)) - (starsOf(a.id) * 14 - daysUntil(a.iso)); });
   if (!c.length) return '';
   return '<h2>Top priorities</h2><div class="card"><ul class="list">' + c.slice(0, 4).map(function (x) { return '<li><span class="t click" data-act="detail" data-id="' + x.id + '"><b>' + esc(shortTxt(x.title, 40)) + '</b> ' + starsHtml(starsOf(x.id)) + '</span>' + leftTxt(x.iso) + '</li>'; }).join('') + '</ul><small class="muted">Ranked by your star rating and how soon it is due.</small></div>';
