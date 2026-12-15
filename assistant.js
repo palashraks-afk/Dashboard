@@ -31,7 +31,7 @@ var TOOLS = [
   { name: 'remove_entry', description: 'Delete a task, reminder or calendar block by a few words of its title. Only when he clearly asks to delete it.', input_schema: obj({ title: S_ }, ['title']) },
   { name: 'set_stars', description: 'Set 1 to 5 importance stars.', input_schema: obj({ id: S_, stars: N_ }, ['id', 'stars']) },
   { name: 'plan_week', description: 'Propose study and work blocks in free time before deadlines. add=true only when he asks to put them on the calendar.', input_schema: obj({ add: { type: 'boolean' } }) },
-  { name: 'go_to', description: 'Switch the dashboard to a page.', input_schema: obj({ view: { type: 'string', enum: ['today', 'comps', 'progs', 'confs', 'essays', 'info', 'school', 'sat', 'sched', 'connect'] } }, ['view']) },
+  { name: 'go_to', description: 'Switch the dashboard to a page.', input_schema: obj({ view: { type: 'string', enum: ['today', 'comps', 'progs', 'confs', 'essays', 'projects', 'info', 'school', 'sat', 'sched', 'connect'] } }, ['view']) },
   { name: 'open_link', description: 'Show a button that opens a web page. Only real URLs from the dashboard or search results.', input_schema: obj({ url: S_, label: S_ }, ['url', 'label']) }
 ];
 function webTool(model) { return { type: /haiku/.test(model) ? 'web_search_20250305' : 'web_search_20260209', name: 'web_search', max_uses: 5 }; }
@@ -279,7 +279,7 @@ function tidyWords(text, low) {
   var first = low.split(/\s+/)[0]; if (out[0].toLowerCase() !== first) out[0] = first;
   return out.join(' ');
 }
-var VIEWS = { today: 'today', home: 'today', competition: 'comps', competitions: 'comps', comps: 'comps', program: 'progs', programs: 'progs', internship: 'progs', internships: 'progs', conference: 'confs', conferences: 'confs', info: 'info', essay: 'essays', essays: 'essays', school: 'school', homework: 'school', sat: 'sat', schedule: 'sched', calendar: 'sched', connect: 'connect', settings: 'connect' };
+var VIEWS = { today: 'today', home: 'today', competition: 'comps', competitions: 'comps', comps: 'comps', program: 'progs', programs: 'progs', internship: 'progs', internships: 'progs', conference: 'confs', conferences: 'confs', info: 'info', essay: 'essays', essays: 'essays', project: 'projects', projects: 'projects', school: 'school', homework: 'school', sat: 'sat', schedule: 'sched', calendar: 'sched', connect: 'connect', settings: 'connect' };
 var PALN = { apple: 'apple', graphite: 'graphite', dark: 'graphite', forest: 'forest', green: 'forest', sunset: 'sunset', orange: 'sunset', ocean: 'ocean', blue: 'ocean', paper: 'paper', white: 'paper', light: 'apple' };
 var STWORDS = [['submitted', /\b(submitted|submit|sent in|turned in|applied)\b/], ['accepted', /\b(accepted|got in|got into)\b/], ['won', /\b(won|placed)\b/], ['rejected', /\b(rejected|did not get|didn't get)\b/], ['skipped', /\b(skip|skipped|not doing|drop)\b/], ['working', /\b(working on|started|applying)\b/], ['researching', /\bresearching\b/], ['going', /\b(going to|attending)\b/], ['closed', /\bclosed\b/], ['done', /\b(finished|finish|completed|complete|done with|done)\b/]];
 function itemBtns(b, id) { var it = PD.item(id); if (!it) return; b.btns.push({ label: 'Details', run: 'show', arg: id }); if (it.link) b.links.push({ url: it.link, label: 'Official page' }); }

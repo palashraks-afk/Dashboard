@@ -408,7 +408,9 @@ details.later[open]>summary{margin-bottom:6px}
 .sw.on{border-color:var(--fg);transform:scale(1.12)}
 .sw.reset{background:var(--panel);color:var(--muted);font-size:12px;font-weight:700}
 /* essays */
-#essayList details{margin-bottom:8px}
+#essayList details,#prjList details{margin-bottom:8px}
+#prjList summary{cursor:pointer}
+.prj-links p{margin:4px 0;overflow-wrap:anywhere}
 #essayList summary{cursor:pointer}
 textarea.essay-text{min-height:300px;font-size:14px;line-height:1.6}
 @media (max-width:860px){textarea.essay-text{font-size:16px}}

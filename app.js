@@ -199,6 +199,7 @@ var ICON = {
   comps: '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4a4 4 0 0 0 4 4M16 6h4a4 4 0 0 1-4 4M12 14v4M8 20h8"/>',
   progs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
   confs: '<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/>',
+  projects: '<path d="M3 7h7l2 2h9v10H3zM3 7V5h6l2 2"/>',
   essays: '<path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/>',
   info: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   school: '<path d="M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6"/>',
@@ -251,9 +252,46 @@ function infoImport(raw) {
 document.addEventListener('toggle', function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-info'); if (id && !!INFO.open[id] !== e.target.open) { INFO.open[id] = e.target.open; document.getElementById('infoList').innerHTML = infoList(); } }, true);
 document.addEventListener('input', function (e) { if (e.target.getAttribute('data-act') === 'infoq') { INFO.q = e.target.value; document.getElementById('infoList').innerHTML = infoList(); } });
 
+/* ---------- projects: links and notes, this browser only ---------- */
+var PRJKEY = 'pd_projects_v1', PRJ = { q: '', open: {} };
+function projects() { try { return JSON.parse(lsGet(PRJKEY) || '[]'); } catch (e) { return []; } }
+function projectsSave(list) { try { localStorage.setItem(PRJKEY, JSON.stringify(list)); } catch (e) { mem[PRJKEY] = JSON.stringify(list); alert('This browser could not save the projects. Export a backup now.'); } }
+function prjLinks(t) { return String(t || '').split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<p>' + linkify(l) + '</p>'; }).join(''); }
+function projList() {
+  var all = projects(), q = PRJ.q.toLowerCase(), rows = all.filter(function (x) { return !q || [x.name, x.status, x.links, x.notes].join(' ').toLowerCase().indexOf(q) >= 0; });
+  if (!all.length) return '<div class="card">No projects on this device yet. Press Add project, or Import file and pick <b>my-projects.json</b>.</div>';
+  return rows.map(function (x) {
+    var id = esc(x.id);
+    return '<details data-prj="' + id + '"' + (PRJ.open[x.id] ? ' open' : '') + '><summary>' + esc(x.name || 'Untitled') + ' <span class="muted">' + esc(x.status) + '</span></summary>' +
+      '<div class="doc prj-links" id="prjl-' + id + '">' + prjLinks(x.links) + '</div>' +
+      '<div class="filters"><input type="text" data-act="prjfield" data-f="name" data-id="' + id + '" value="' + esc(x.name) + '" placeholder="Name"><input type="text" data-act="prjfield" data-f="status" data-id="' + id + '" value="' + esc(x.status) + '" placeholder="Status"></div>' +
+      '<textarea data-act="prjfield" data-f="links" data-id="' + id + '" rows="4" placeholder="Links, one per line">' + esc(x.links) + '</textarea>' +
+      '<textarea class="essay-text" data-act="prjfield" data-f="notes" data-id="' + id + '" placeholder="Notes">' + esc(x.notes) + '</textarea>' +
+      '<div class="row"><button class="btn ghost small" data-act="prjdel" data-id="' + id + '">Delete</button></div></details>';
+  }).join('') || '<div class="card">Nothing matches that search.</div>';
+}
+function vProjects() {
+  return '<div class="hd"><h1>Projects</h1></div><p class="muted">Links and notes for your projects. Saved in this browser only: not synced and not on GitHub, so use Export backup to move them.</p>' +
+    '<div class="filters"><input type="search" data-act="prjq" placeholder="Search projects" value="' + esc(PRJ.q) + '"><button class="btn small" data-act="prjnew">Add project</button><label class="btn ghost small">Import file<input type="file" id="prjfile" accept=".json" hidden></label><button class="btn ghost small" data-act="prjexport">Export backup</button></div>' +
+    '<div id="prjList">' + projList() + '</div>';
+}
+function projImport(raw) {
+  var inc = JSON.parse(raw); if (inc && inc.projects) inc = inc.projects;
+  if (!Array.isArray(inc)) throw new Error('not a list');
+  var list = projects(), added = 0, kept = 0;
+  inc.forEach(function (x) {
+    if (!x || !x.name) return;
+    var p = { id: String(x.id || uid('pj')).replace(/[^\w-]/g, ''), name: String(x.name), status: String(x.status || ''), links: String(x.links || ''), notes: String(x.notes || '') };
+    if (list.some(function (y) { return y.id === p.id; })) kept++; else { list.push(p); added++; }
+  });
+  projectsSave(list); return { added: added, kept: kept };
+}
+document.addEventListener('toggle', function (e) { var id = e.target.getAttribute && e.target.getAttribute('data-prj'); if (id) PRJ.open[id] = e.target.open; }, true);
+document.addEventListener('input', function (e) { if (e.target.getAttribute('data-act') === 'prjq') { PRJ.q = e.target.value; document.getElementById('prjList').innerHTML = projList(); } });
+
 /* ---------- views ---------- */
 var view = 'today';
-var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['info', 'My info'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Calendar'], ['connect', 'Connect']];
+var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['projects', 'Projects'], ['info', 'My info'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Calendar'], ['connect', 'Connect']];
 var F = { q: '', cat: '', type: '', win: '', st: '', hideSkip: true, sort: 'date' };
 
 function eventsOn(d) {
@@ -875,7 +913,7 @@ var lastView = null;
 function render() {
   var viewChanged = view !== lastView; lastView = view;
   if (S && S.events) S.events = S.events.filter(function (e) { return !e.example; });
-  var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'confs' ? vConfs() : view === 'essays' ? vEssays() : view === 'info' ? vInfo() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
+  var body = view === 'today' ? vToday() : view === 'comps' ? vComps() : view === 'progs' ? vProgs() : view === 'confs' ? vConfs() : view === 'essays' ? vEssays() : view === 'info' ? vInfo() : view === 'projects' ? vProjects() : view === 'school' ? vSchool() : view === 'sat' ? vSat() : view === 'sched' ? vSched() : vConnect();
   app.innerHTML = '<div class="shell"><nav class="side"><div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37e"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs><path d="M244.4 143.5 A130.6 130.6 0 0 0 244.4 404.6 Z" fill="#eef2f5"/><path d="M268.2 107.8 A130.6 130.6 0 0 1 268.2 369.2 Z" fill="url(#sg)"/></svg><span>Sol</span></div>' + NAV.map(function (n) { return '<button data-nav="' + n[0] + '" class="' + (view === n[0] ? 'on' : '') + '">' + ico(n[0]) + n[1] + '</button>'; }).join('') + '<div class="grow"></div><button data-act="ask" class="ask">Vision <kbd>Ctrl K</kbd></button></nav><main' + (viewChanged ? ' class="enter"' : '') + '>' + body + '</main></div>';
   if (viewChanged) countUp();
   if (window.AI) AI.draw();
@@ -1015,6 +1053,9 @@ document.addEventListener('click', function (e) {
   else if (a === 'essaynew') { var nl = essays(), nid = uid('es'); nl.unshift({ id: nid, title: 'New essay', group: '', prompt: '', note: '', text: '' }); essaysSave(nl); ESS.q = ''; ESS.open[nid] = true; render(); }
   else if (a === 'essaydel') { if (confirm('Delete this essay from this device? This cannot be undone.')) { essaysSave(essays().filter(function (x) { return x.id !== id; })); render(); } }
   else if (a === 'essaycopy') { var ec = essays().filter(function (x) { return x.id === id; })[0]; if (ec && navigator.clipboard) navigator.clipboard.writeText(ec.text).then(function () { b.textContent = 'Copied'; }, function () { b.textContent = 'Copy failed'; }); }
+  else if (a === 'prjnew') { var pl = projects(), pid = uid('pj'); pl.unshift({ id: pid, name: 'New project', status: '', links: '', notes: '' }); projectsSave(pl); PRJ.q = ''; PRJ.open[pid] = true; render(); }
+  else if (a === 'prjdel') { if (confirm('Delete this project from this device? This cannot be undone.')) { projectsSave(projects().filter(function (x) { return x.id !== id; })); render(); } }
+  else if (a === 'prjexport') { download('my-projects-backup.json', JSON.stringify(projects(), null, 2), 'application/json'); }
   else if (a === 'essayexport') { download('essays-backup.json', JSON.stringify(essays(), null, 2), 'application/json'); }
   else if (a === 'deltask') { S.tasks = S.tasks.filter(function (t) { return t.id !== id; }); save(); render(); }
   else if (a === 'delevent') { S.events = S.events.filter(function (t) { return t.id !== id; }); save(); render(); }
@@ -1066,6 +1107,8 @@ document.addEventListener('change', function (e) {
   var t = e.target, a = t.getAttribute('data-act'), id = t.getAttribute('data-id');
   if (t.id === 'infofile' && t.files[0]) { var r4 = new FileReader(); r4.onload = function () { try { var n4 = infoImport(String(r4.result)); alert('Imported ' + n4.info + ' sections of info and ' + n4.essays + ' new essay entries.'); render(); } catch (x) { alert('That file does not look like your info file.'); } }; r4.readAsText(t.files[0]); return; }
   if (t.id === 'essayfile' && t.files[0]) { var r3 = new FileReader(); r3.onload = function () { try { var n3 = essayImport(String(r3.result)); alert('Added ' + n3.added + ' essay(s).' + (n3.kept ? ' ' + n3.kept + ' already here were left as they are.' : '')); render(); } catch (x) { alert('That file does not look like an essays file.'); } }; r3.readAsText(t.files[0]); return; }
+  if (t.id === 'prjfile' && t.files[0]) { var r5 = new FileReader(); r5.onload = function () { try { var n5 = projImport(String(r5.result)); alert('Added ' + n5.added + ' project(s).' + (n5.kept ? ' ' + n5.kept + ' already here were left as they are.' : '')); render(); } catch (x) { alert('That file does not look like a projects file.'); } }; r5.readAsText(t.files[0]); return; }
+  if (a === 'prjfield') { var pf = projects(), k = t.getAttribute('data-f'); pf.forEach(function (x) { if (x.id === id) x[k] = t.value; }); projectsSave(pf); if (k === 'links') { var box = document.getElementById('prjl-' + id); if (box) box.innerHTML = prjLinks(t.value); } return; }
   if (a === 'essayfield') { var el = essays(), f = t.getAttribute('data-f'); el.forEach(function (x) { if (x.id === id) x[f] = t.value; }); essaysSave(el); return; }
   if (t.id === 'icsfile' && t.files[0]) { var r = new FileReader(); r.onload = function () { var n = importIcs(String(r.result)); save(); alert('Imported ' + n + ' item(s).'); go('school'); }; r.readAsText(t.files[0]); return; }
   if (t.id === 'jsonfile' && t.files[0]) { var r2 = new FileReader(); r2.onload = function () { try { var p = JSON.parse(String(r2.result)); if (p && p.tasks) { S = p; if (!S.profile) S.profile = { name: 'Palash', pinHash: '' }; save(); alert('Data imported.'); render(); } else alert('That file does not look like a dashboard export.'); } catch (x) { alert('Could not read that file.'); } }; r2.readAsText(t.files[0]); return; }
