@@ -5,6 +5,29 @@ X-WR-CALNAME:Palash Deadlines
 REFRESH-INTERVAL;VALUE=DURATION:PT12H
 X-PUBLISHED-TTL:PT12H
 BEGIN:VEVENT
+UID:pd-p135-20261227@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20261227
+DTEND;VALUE=DATE:20261228
+SUMMARY:Apply to Ladder Internships
+DESCRIPTION:From your college docs. Dates\, age and residency rules not checked yet\, so confirm on the official page. https://www.ladderinternships.com/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-c51-20261231@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20261231
@@ -189,6 +212,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c62-20270110@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270110
+DTEND;VALUE=DATE:20270111
+SUMMARY:Submit The Earth Prize
+DESCRIPTION:Register each team member\, then build the Blueprint. Check the rules on reused work and AI use before adapting an existing project. https://www.theearthprize.org/competition
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-c32-20270111@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270111
@@ -218,6 +264,29 @@ DTSTART;VALUE=DATE:20270111
 DTEND;VALUE=DATE:20270112
 SUMMARY:Apply to AFRL Scholars
 DESCRIPTION:Stipend-paid summer 2027 full-time internship for upper-level high school students\, in person at AFRL locations. You must be a US citizen and 16 or older by the deadline. Apply on the AFRL Scholars site by Jan 11. https://afrlscholars.usra.edu
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-c45-20270113@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270113
+DTEND;VALUE=DATE:20270114
+SUMMARY:Submit Thomas Edison Pitch Contest
+DESCRIPTION:Pick the Health and Wellness Technology category\, register a team with a mentor by Jan 13\, and record a 60-second idea video by Jan 20. https://www.thomasedisonpitch.org/
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -741,6 +810,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c63-20270201@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270202
+SUMMARY:Submit EngineerTeen Writing Contest
+DESCRIPTION:Write the grades 10-12 narrative and draw the storyboard yourself. AI may help with ideas and grammar but may not write the entry. Parent consent needed. https://www.engineerteen.org/23559/2027-writing-contest-rules-regulations
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p28-20270201@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270201
@@ -925,6 +1017,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c64-20270205@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270205
+DTEND;VALUE=DATE:20270206
+SUMMARY:Submit Nat Geo Slingshot Challenge
+DESCRIPTION:Pick one environmental problem and record a 1-minute video. Check the official rules first. https://www.nationalgeographic.org/explore/programs/slingshot
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p22-20270205@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270205
@@ -1040,6 +1155,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-p152-20270208@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270208
+DTEND;VALUE=DATE:20270209
+SUMMARY:Apply to UCSD Advanced Research Experience (ARE)
+DESCRIPTION:Free to apply. Opens Jan 5. Runs June 28 to July 30. Age 16 by June 15 and a 3.0 unweighted GPA. Check each project's prerequisites and whether it is in person. https://education.sdsc.edu/studenttech/ucsd-advanced-research-experience/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p27-20270209@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270209
@@ -1092,6 +1230,29 @@ DTSTART;VALUE=DATE:20270212
 DTEND;VALUE=DATE:20270213
 SUMMARY:Apply to UCSF Summer Student Research Program
 DESCRIPTION:Opens early December. You must be 16 by June 1\, in grades 10 to 12\, attend in person in the Bay Area\, and meet UCSF's economic\, educational or medical disadvantage rule. Read the FAQ first. https://summerstudents.ucsf.edu/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p107-20270212@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270212
+DTEND;VALUE=DATE:20270213
+SUMMARY:Apply to UCLA Neuroscience High School Scholars
+DESCRIPTION:Open the official page for the application. Decisions by Apr 9. https://eastonad.ucla.edu/about/neuroscience-high-school-scholars-program
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -1247,6 +1408,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-p26-20270217@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270217
+DTEND;VALUE=DATE:20270218
+SUMMARY:Apply to SSP Astrophysics/Biochem
+DESCRIPTION:For the class of 2028\, which is you. Application opens Jan 4 at 10 am ET and closes Feb 17 at 11:59 pm PT. Free to apply. Aid does not affect admission. https://ssp.org/application/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-c22-20270219@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270219
@@ -1270,7 +1454,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x55-20270219@dashboard
+UID:pd-x63-20270219@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270219
 DTEND;VALUE=DATE:20270220
@@ -1299,6 +1483,52 @@ DTSTART;VALUE=DATE:20270221
 DTEND;VALUE=DATE:20270222
 SUMMARY:Submit Blue Ocean
 DESCRIPTION:Record a 5-minute pitch video\, upload it to YouTube\, and submit the link plus the video file. Enter solo or with up to 4 teammates. https://www.blueoceancompetition.org/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p31-20270221@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270221
+DTEND;VALUE=DATE:20270222
+SUMMARY:Apply to Stanford SHTEM
+DESCRIPTION:Stanford says it is expected to open Dec 7 and close Feb 21. US citizens and permanent residents\, juniors and seniors. In person June 21 to Aug 6. https://compression.stanford.edu/outreach/shtem-summer-internships-high-schoolers-and-community-college-students
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p16-20270222@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270222
+DTEND;VALUE=DATE:20270223
+SUMMARY:Apply to Stanford SIMR
+DESCRIPTION:Juniors and seniors\, 16 by June\, US citizens or green card. Selection heavily favors Bay Area students. Tentative dates are June 7 to July 29. https://simr.stanford.edu/
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -1454,12 +1684,58 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-p82-20270301@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270301
+DTEND;VALUE=DATE:20270302
+SUMMARY:Apply to UC Davis Young Scholars Program
+DESCRIPTION:The portal opens Jan 1 and decisions come by Apr 1. Program runs June 20 to Aug 1. Check the deadline when it opens. https://education.ucdavis.edu/young-scholars-program
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p113-20270301@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270301
 DTEND;VALUE=DATE:20270302
 SUMMARY:Apply to NASA OSTEM Internship (summer)
 DESCRIPTION:High school seniors only\, for the summer right after graduation. US citizens\, 16 or older. Skip if you are not a senior this year. https://www.nasa.gov/learning-resources/internship-programs/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-c67-20270302@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270302
+DTEND;VALUE=DATE:20270303
+SUMMARY:Submit AACR High School Program
+DESCRIPTION:Ask your mentor whether OncoVision results can be submitted\, then write the abstract. https://www.aacr.org/professionals/education-and-training/science-education/awards-prizes-and-opportunities/special-program-for-high-school-students/
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -1500,7 +1776,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x65-20270306@dashboard
+UID:pd-x77-20270306@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270306
 DTEND;VALUE=DATE:20270307
@@ -1552,6 +1828,29 @@ DTSTART;VALUE=DATE:20270312
 DTEND;VALUE=DATE:20270313
 SUMMARY:Submit Stossel in the Classroom Essay Contest
 DESCRIPTION:Skip this if you enter the AI Challenge. Otherwise write one essay on a listed prompt. https://stosselintheclassroom.org/essay-contest/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p52-20270321@dashboard
+DTSTAMP:20261219T000000Z
+DTSTART;VALUE=DATE:20270321
+DTEND;VALUE=DATE:20270322
+SUMMARY:Apply to Congressional Internship (Rep. Torres)
+DESCRIPTION:Open the program page\, confirm the deadline and eligibility\, then start the application. https://torres.house.gov/services/internships
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -1753,7 +2052,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x76-20270416@dashboard
+UID:pd-x89-20270416@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270416
 DTEND;VALUE=DATE:20270417
@@ -1845,7 +2144,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x80-20270501@dashboard
+UID:pd-x93-20270501@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270501
 DTEND;VALUE=DATE:20270502
@@ -1868,7 +2167,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x81-20270521@dashboard
+UID:pd-x94-20270521@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270521
 DTEND;VALUE=DATE:20270522
@@ -1891,7 +2190,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x82-20270605@dashboard
+UID:pd-x95-20270605@dashboard
 DTSTAMP:20261219T000000Z
 DTSTART;VALUE=DATE:20270605
 DTEND;VALUE=DATE:20270606
