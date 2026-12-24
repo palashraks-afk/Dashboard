@@ -442,12 +442,58 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c74-20270115@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270115
+DTEND;VALUE=DATE:20270116
+SUMMARY:Submit EC Hackathon
+DESCRIPTION:Register with a free EC Portal account. Build a first working version of a product for a real problem and demo it Monday. https://www.entrepreneursclub.org/hackathon
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p109-20270115@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270115
 DTEND;VALUE=DATE:20270116
 SUMMARY:Apply to UTHealth Houston High School Summer Research
 DESCRIPTION:For juniors and seniors who are 16 by June 7\, 2027. The page does not mention housing\, so check that before applying from California. https://med.uth.edu/bmb/high-school-summer-research-program/summer-research-program-application/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-c73-20270116@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270117
+SUMMARY:Submit FROSTBYTE 2027
+DESCRIPTION:Register on the FROSTBYTE site\, make a Devpost account\, join the Discord. Submit a demo video of 3 minutes or less\, a code link\, a short description and a list of AI tools and datasets used. Solo or teams of up to 4. https://knowunity.com/blog/knowunity-is-sponsoring-frostbyte-2027-a-free-ai-hackathon-for-students
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -718,6 +764,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c71-20270129@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270129
+DTEND;VALUE=DATE:20270130
+SUMMARY:Submit Entrepreneurs Club Venture Challenge
+DESCRIPTION:Find 1 to 3 teammates and apply through the EC Portal. Confirm the exact deadline and travel to Sacramento. https://www.entrepreneursclub.org/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p20-20270129@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270129
@@ -856,6 +925,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c75-20270201@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270201
+DTEND;VALUE=DATE:20270202
+SUMMARY:Submit hack55
+DESCRIPTION:Register on Devpost and fill the interest form. AI tools allowed if you name them in the README or video and can explain your work. https://hack55.org/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-p28-20270201@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270201
@@ -954,29 +1046,6 @@ DTSTART;VALUE=DATE:20270201
 DTEND;VALUE=DATE:20270202
 SUMMARY:Apply to Stanford CNI-X Neuroscience
 DESCRIPTION:Apply between Dec 15 and Feb 1. No late applications. This one costs money. https://med.stanford.edu/psychiatry/special-initiatives/CNIX.html
-BEGIN:VALARM
-TRIGGER:-P7D
-ACTION:DISPLAY
-DESCRIPTION:Due in a week
-END:VALARM
-BEGIN:VALARM
-TRIGGER:-P3D
-ACTION:DISPLAY
-DESCRIPTION:Due in 3 days
-END:VALARM
-BEGIN:VALARM
-TRIGGER:-P1D
-ACTION:DISPLAY
-DESCRIPTION:Due tomorrow
-END:VALARM
-END:VEVENT
-BEGIN:VEVENT
-UID:pd-p101-20270201@dashboard
-DTSTAMP:20261224T000000Z
-DTSTART;VALUE=DATE:20270201
-DTEND;VALUE=DATE:20270202
-SUMMARY:Apply to Stanford AI4ALL
-DESCRIPTION:Only for students in 9th grade when they apply\, and under 16 during the program. If that is not you\, mark it Skipped. A teacher recommendation and transcripts are needed. https://ai4all.spcs.stanford.edu/ai4all-admissions
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -1477,7 +1546,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x64-20270219@dashboard
+UID:pd-x67-20270219@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270219
 DTEND;VALUE=DATE:20270220
@@ -1529,6 +1598,29 @@ DTSTART;VALUE=DATE:20270221
 DTEND;VALUE=DATE:20270222
 SUMMARY:Apply to Stanford SHTEM
 DESCRIPTION:Stanford says it is expected to open Dec 7 and close Feb 21. US citizens and permanent residents\, juniors and seniors. In person June 21 to Aug 6. https://compression.stanford.edu/outreach/shtem-summer-internships-high-schoolers-and-community-college-students
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p15-20270222@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270222
+DTEND;VALUE=DATE:20270223
+SUMMARY:Apply to Garcia Scholar Program (Stony Brook)
+DESCRIPTION:Open the program page\, confirm the deadline and eligibility\, then start the application. https://www.stonybrook.edu/commcms/garcia/
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -1799,7 +1891,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x78-20270306@dashboard
+UID:pd-x82-20270306@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270306
 DTEND;VALUE=DATE:20270307
@@ -1851,6 +1943,75 @@ DTSTART;VALUE=DATE:20270312
 DTEND;VALUE=DATE:20270313
 SUMMARY:Submit Stossel in the Classroom Essay Contest
 DESCRIPTION:Skip this if you enter the AI Challenge. Otherwise write one essay on a listed prompt. https://stosselintheclassroom.org/essay-contest/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p17-20270312@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270312
+DTEND;VALUE=DATE:20270313
+SUMMARY:Apply to JPL HS Internship (only when budgeted)
+DESCRIPTION:Open the program page\, confirm the deadline and eligibility\, then start the application. https://www.jpl.nasa.gov/edu/internships/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-c76-20270316@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270316
+DTEND;VALUE=DATE:20270317
+SUMMARY:Submit Teen Biotech Challenge (UC Davis)
+DESCRIPTION:Read the TBC 2027 Contest Instructions first. Submit the online form\, a poster PDF and a reference list. Parent permission is part of the form. https://biotech.ucdavis.edu/teen-biotech-challenge
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-p75-20270318@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270318
+DTEND;VALUE=DATE:20270319
+SUMMARY:Apply to MIT Lincoln Lab LLRISE
+DESCRIPTION:Free two-week radar workshop for rising seniors\, typically late July (2026 was Jul 12 to 25 at MIT and Lincoln Lab). You must be a US citizen finishing junior year. Students pay their own travel. Watch ll.mit.edu/outreach/llrise. https://www.ll.mit.edu/outreach/llrise
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
@@ -2006,6 +2167,29 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:pd-c66-20270401@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270401
+DTEND;VALUE=DATE:20270402
+SUMMARY:Submit Stockholm Junior Water Prize (US)
+DESCRIPTION:Needs a real water research project. Check the WEF and CWEA pages for the 2027 dates. https://www.wef.org/community/u-s-stockholm-junior-water-prize/
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:pd-c56-20270402@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270402
@@ -2075,7 +2259,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x90-20270416@dashboard
+UID:pd-x98-20270416@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270416
 DTEND;VALUE=DATE:20270417
@@ -2167,7 +2351,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x94-20270501@dashboard
+UID:pd-x102-20270501@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270501
 DTEND;VALUE=DATE:20270502
@@ -2190,7 +2374,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x95-20270521@dashboard
+UID:pd-x103-20270521@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270521
 DTEND;VALUE=DATE:20270522
@@ -2213,7 +2397,7 @@ DESCRIPTION:Due tomorrow
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
-UID:pd-x96-20270605@dashboard
+UID:pd-x104-20270605@dashboard
 DTSTAMP:20261224T000000Z
 DTSTART;VALUE=DATE:20270605
 DTEND;VALUE=DATE:20270606
@@ -2242,6 +2426,29 @@ DTSTART;VALUE=DATE:20270613
 DTEND;VALUE=DATE:20270614
 SUMMARY:Submit NSDA National Tournament
 DESCRIPTION:Qualify through your district tournament. Keep Apr 16 in mind as the backup registration deadline. https://www.speechanddebate.org/nationals
+BEGIN:VALARM
+TRIGGER:-P7D
+ACTION:DISPLAY
+DESCRIPTION:Due in a week
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P3D
+ACTION:DISPLAY
+DESCRIPTION:Due in 3 days
+END:VALARM
+BEGIN:VALARM
+TRIGGER:-P1D
+ACTION:DISPLAY
+DESCRIPTION:Due tomorrow
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:pd-c39-20280105@dashboard
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20280105
+DTEND;VALUE=DATE:20280106
+SUMMARY:Submit Amazon Future Engineer Scholarship
+DESCRIPTION:Plan a computer science or engineering story for your senior fall. Applicants must be US citizens\, permanent residents or work authorized. https://www.amazonfutureengineer.com/scholarships
 BEGIN:VALARM
 TRIGGER:-P7D
 ACTION:DISPLAY
