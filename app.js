@@ -292,7 +292,7 @@ document.addEventListener('input', function (e) { if (e.target.getAttribute('dat
 /* ---------- views ---------- */
 var view = 'today';
 var NAV = [['today', 'Today'], ['comps', 'Competitions'], ['progs', 'Programs & Internships'], ['confs', 'Conferences'], ['essays', 'Essays'], ['projects', 'Projects'], ['info', 'My info'], ['school', 'School'], ['sat', 'SAT Prep'], ['sched', 'Calendar'], ['connect', 'Connect']];
-var F = { q: '', cat: '', type: '', win: '', st: '', hideSkip: true, sort: 'date' };
+var F = { q: '', cat: '', type: '', win: '', st: '', rec: '', hideSkip: true, sort: 'date' };
 
 function eventsOn(d) {
   var di = dowIdx(d), iso = isoOf(d);
@@ -482,17 +482,21 @@ function chipsHtml(list, cnt, cur, act) {
   return '<div class="chips"><button class="chip2' + (!cur ? ' on' : '') + '" data-act="' + act + '" data-id="">All <b>' + total + '</b></button>' + list.filter(function (k) { return cnt[k]; }).map(function (k) { return '<button class="chip2' + (cur === k ? ' on' : '') + '" data-act="' + act + '" data-id="' + esc(k) + '">' + esc(k) + ' <b>' + cnt[k] + '</b></button>'; }).join('') + '</div>';
 }
 function progOf(id) { var it = findItem(id), c = S.checks && S.checks[id]; if (!it || !it.todo.length || !c) return 0; var n = 0; it.todo.forEach(function (x, i) { if (c[i]) n++; }); return Math.round(100 * n / it.todo.length); }function dRow(o) {
-  return '<div class="row2 cols click ' + (o.id && o.id !== 'sat' && /^[cpk]\d/.test(o.id) ? 'rs-' + stCls(stNow(o.id)) + ' ' : '') + (o.closed ? 'dim' : (o.approx || doneWord(o.id) ? 'u-later' : urg(o.iso))) + '" data-act="detail" data-id="' + o.id + '" tabindex="0"><div>' + dueChip(o.iso, o.dateText, o.approx, o.closed, doneWord(o.id)) + '</div><div class="c-name"><b>' + esc(o.name) + '</b>' + (o.stars ? starsHtml(o.stars) : '') + '<small>' + esc(o.sub || '') + '</small>' + (o.prog ? '<div class="bar" title="' + o.prog + '% of steps done"><i style="width:' + o.prog + '%"></i></div>' : '') + '</div><div class="c-next">' + esc(doneWord(o.id) === 'Submitted' ? 'Wait for results.' : o.next || '') + '</div><div class="c-st">' + (o.st || '') + '</div></div>';
+  return '<div class="row2 cols click ' + (o.id && o.id !== 'sat' && /^[cpk]\d/.test(o.id) ? 'rs-' + stCls(stNow(o.id)) + ' ' : '') + (o.closed ? 'dim' : (o.approx || doneWord(o.id) ? 'u-later' : urg(o.iso))) + '" data-act="detail" data-id="' + o.id + '" tabindex="0"><div>' + dueChip(o.iso, o.dateText, o.approx, o.closed, doneWord(o.id)) + '</div><div class="c-name"><b>' + esc(o.name) + '</b>' + (o.stars ? starsHtml(o.stars) : '') + recTag(recOf(o.id)) + '<small>' + esc(o.sub || '') + '</small>' + (o.prog ? '<div class="bar" title="' + o.prog + '% of steps done"><i style="width:' + o.prog + '%"></i></div>' : '') + '</div><div class="c-next">' + esc(doneWord(o.id) === 'Submitted' ? 'Wait for results.' : o.next || '') + '</div><div class="c-st">' + (o.st || '') + '</div></div>';
 }
 function firstStep(t, n) { var a = sentences(t)[0] || ''; return shortTxt(a, n || 80); }
 function shortDate(t) { return String(t || '').replace(/,? 20(\d\d)/, ' \u2019$1').replace(/ to /, ' to '); }
 function shortTxt(t, n) { t = String(t || '').replace(/\s*\([^)]*\)/g, ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '\u2026' : t; }
 function sentences(t) { return String(t || '').replace(/\b(Dr|Mr|Mrs|Ms|vs|St|Rep)\./g, '$1\u0001').split(/(?<=[.!?])\s+/).filter(Boolean).map(function (x) { return x.replace(/\u0001/g, '.'); }); }
+var REC = { T: 'Teacher rec', P: 'Personal rec', B: 'Teacher + personal rec', U: 'Rec needed, writer unconfirmed', O: 'Rec optional or none' };
+function recTag(x) { return x && x.rec ? ' <span class="tag ' + (x.rec === 'U' ? 'chk' : x.rec === 'O' ? '' : 'ex') + '">' + REC[x.rec] + '</span>' : ''; }
+function recOf(id) { return SEED.programs.concat(SEED.competitions).filter(function (z) { return z.id === id; })[0]; }
+function recFact(x) { return x.rec ? REC[x.rec] + ': ' + x.recNote : ''; }
 function findItem(id) {
   var c = SEED.competitions.filter(function (x) { return x.id === id; })[0];
-  if (c) return { kind: 'Competition', id: id, title: c.name, sub: c.sub, iso: c.iso, dateText: c.dateText, status: c.status, todo: sentences(c.needs), facts: [c.dateNote, c.elig ? 'Who can enter: ' + c.elig : '', c.verified ? 'Checked against the official source on ' + c.verified + '.' : ''], link: c.link, list: CST, src: c.src };
+  if (c) return { kind: 'Competition', id: id, title: c.name, sub: c.sub, iso: c.iso, dateText: c.dateText, status: c.status, todo: sentences(c.needs), facts: [recFact(c), c.dateNote, c.elig ? 'Who can enter: ' + c.elig : '', c.verified ? 'Checked against the official source on ' + c.verified + '.' : ''], link: c.link, list: CST, src: c.src };
   var p = SEED.programs.filter(function (x) { return x.id === id; })[0];
-  if (p) return { kind: p.cat === 'Internship / research' ? 'Internship' : 'Program', id: id, title: p.name, sub: p.get, status: p.status, iso: p.approx ? '' : p.iso, dateText: (p.dateText || p.date) + (p.approx ? ' (approx)' : ''), todo: sentences(p.next), facts: [p.pay, p.type ? 'Type: ' + p.type : '', p.verified ? 'Checked against the official source on ' + p.verified + '.' : ''], link: p.link, list: PST, search: !p.link };
+  if (p) return { kind: p.cat === 'Internship / research' ? 'Internship' : 'Program', id: id, title: p.name, sub: p.get, status: p.status, iso: p.approx ? '' : p.iso, dateText: (p.dateText || p.date) + (p.approx ? ' (approx)' : ''), todo: sentences(p.next), facts: [recFact(p), p.pay, p.type ? 'Type: ' + p.type : '', p.verified ? 'Checked against the official source on ' + p.verified + '.' : ''], link: p.link, list: PST, search: !p.link };
   var k = confList().filter(function (x) { return x.id === id; })[0];
   if (k) return { kind: 'Conference', id: id, title: k.name, sub: k.sub, iso: k.iso, dateText: k.dateText, status: k.status, todo: sentences(k.next), facts: ['When: ' + k.event, 'Where: ' + k.where, 'Cost: ' + k.cost, 'Who can go: ' + k.who, k.note || '', 'Checked against the official page on ' + k.verified + '.'], link: k.link, list: KST };
   var t = S.tasks.filter(function (x) { return x.id === id; })[0];
@@ -536,6 +540,7 @@ function progMatch(p) {
   if (F.type && p.type !== F.type) return false;
   if (F.win && p.window !== F.win) return false;
   if (F.st && st !== F.st) return false;
+  if (F.rec && p.rec !== F.rec && !(F.rec !== 'B' && p.rec === 'B' && (F.rec === 'T' || F.rec === 'P'))) return false;
   if (F.q && (p.name + ' ' + p.get + ' ' + p.next).toLowerCase().indexOf(F.q.toLowerCase()) < 0) return false;
   return true;
 }
@@ -553,7 +558,7 @@ function opts(list, cur) { return '<option value="">All</option>' + list.map(fun
 function uniq(f) { var s = {}; SEED.programs.forEach(function (p) { s[p[f]] = 1; }); return Object.keys(s); }
 function vProgs() {
   var pcnt = {}; SEED.programs.forEach(function (p) { var s0 = S.status[p.id] || p.status || 'Not started'; pcnt[s0] = (pcnt[s0] || 0) + 1; }); var o = '<div class="hd"><h1>Programs &amp; Internships</h1>' + segHtml() + '</div>' + chipsHtml(PST, pcnt, F.st, 'chipp');
-  o += '<div class="filters"><input type="search" data-act="q" placeholder="Search" value="' + esc(F.q) + '"><select data-act="fcat">' + opts(uniq('cat'), F.cat) + '</select><select data-act="ftype">' + opts(uniq('type'), F.type) + '</select><select data-act="fwin">' + opts(uniq('window'), F.win) + '</select><select data-act="fst">' + opts(PST, F.st) + '</select><label class="muted"><input type="checkbox" data-act="hideskip"' + (F.hideSkip ? ' checked' : '') + '> hide skipped</label></div>';
+  o += '<div class="filters"><input type="search" data-act="q" placeholder="Search" value="' + esc(F.q) + '"><select data-act="fcat">' + opts(uniq('cat'), F.cat) + '</select><select data-act="ftype">' + opts(uniq('type'), F.type) + '</select><select data-act="fwin">' + opts(uniq('window'), F.win) + '</select><select data-act="fst">' + opts(PST, F.st) + '</select><select data-act="frec" aria-label="Recommendation"><option value="">Any recommendation</option>' + Object.keys(REC).map(function (k) { return '<option value="' + k + '"' + (F.rec === k ? ' selected' : '') + '>' + REC[k] + '</option>'; }).join('') + '</select><label class="muted"><input type="checkbox" data-act="hideskip"' + (F.hideSkip ? ' checked' : '') + '> hide skipped</label></div>';
   o += '<div id="progTable">' + progTable() + '</div>';
   o += '<details><summary>More programs from your lists (' + SEED.extra.length + ')</summary><p class="muted">Mostly 2026 dates. Check each site for 2027 deadlines.</p><div class="wrap"><table style="min-width:760px"><thead><tr><th>Program</th><th>Cost</th><th>Dates listed</th><th>Status</th></tr></thead><tbody>';
   SEED.extra.forEach(function (e) { o += '<tr><td class="nm">' + esc(e.name) + '<small>' + esc(e.what) + '</small></td><td>' + esc(e.cost) + '</td><td>' + esc(e.dates) + '</td><td>' + sel(e.id, PST, S.status[e.id] || e.status || 'Not started') + '</td></tr>'; });
@@ -1138,7 +1143,7 @@ document.addEventListener('change', function (e) {
   else if (a === 'ttsoaivoice') { var tv = ttsCfg(); tv.oaiVoice = t.value; lsSet(TTSKEY, JSON.stringify(tv)); }
   else if (a === 'ttsvoice') { var tc = ttsCfg(); tc.voice = t.value; lsSet(TTSKEY, JSON.stringify(tc)); }
   else if (a === 'ttsrate') { var tc2 = ttsCfg(); tc2.rate = +t.value; lsSet(TTSKEY, JSON.stringify(tc2)); var rv = document.getElementById('ttsrv'); if (rv) rv.textContent = t.value + 'x'; }
-  else if (a === 'fcat') { F.cat = t.value; render(); } else if (a === 'ftype') { F.type = t.value; render(); } else if (a === 'fwin') { F.win = t.value; render(); } else if (a === 'fst') { F.st = t.value; render(); }
+  else if (a === 'fcat') { F.cat = t.value; render(); } else if (a === 'ftype') { F.type = t.value; render(); } else if (a === 'fwin') { F.win = t.value; render(); } else if (a === 'frec') { F.rec = t.value; render(); } else if (a === 'fst') { F.st = t.value; render(); }
   else if (a === 'hideskip') { F.hideSkip = t.checked; render(); }
 });
 document.addEventListener('input', function (e) {
